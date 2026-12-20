@@ -16,7 +16,7 @@
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var SECTIONS = ["about", "experience", "projects", "samples", "writeups", "labs", "skills", "certifications", "journey", "contact"];
   // Old dashboard links that people may still have: send them somewhere sensible.
-  var LEGACY = { overview: "", home: "", log: "/journey", report: "/report", roadmap: "journey", tracker: "", companies: "", contacts: "", docs: "" };
+  var LEGACY = { top: "", overview: "", home: "", log: "/journey", report: "/report", roadmap: "journey", tracker: "", companies: "", contacts: "", docs: "" };
   var NAV_FOR = { project: "projects", labs: "labs", lab: "labs", writeups: "writeups", journey: "journey", report: "samples" };
 
   /* ---------- helpers ---------- */
@@ -96,7 +96,7 @@
     apply("");
   }
   function crumb(parts) {
-    return '<div class="crumb"><a href="#top">Home</a>' + parts.map(function (p) { return " / " + (p[1] ? '<a href="' + p[1] + '">' + esc(p[0]) + "</a>" : esc(p[0])); }).join("") + "</div>";
+    return '<div class="crumb"><a href="./" data-home>Home</a>' + parts.map(function (p) { return " / " + (p[1] ? '<a href="' + p[1] + '">' + esc(p[0]) + "</a>" : esc(p[0])); }).join("") + "</div>";
   }
   function pageHead(tag, title, sub, right) {
     return '<div class="page-head"><div><span class="tag">&gt;_ ' + tag + "</span><h1>" + title + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>" + (right || "<div></div>") + "</div>";
@@ -320,7 +320,7 @@
   }
 
   function notFound() {
-    return '<div class="w page">' + pageHead("404", "Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="#top">Go home ' + ARROW + "</a>") + "</div>";
+    return '<div class="w page">' + pageHead("404", "Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="./" data-home>Go home ' + ARROW + "</a>") + "</div>";
   }
 
   /* ---------- effects ---------- */
@@ -329,14 +329,17 @@
   function stopFx() { timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; }
 
   function typeRoles() {
-    var el = document.getElementById("typed"); if (!el || reduce) return;
-    var roles = [P.role || "Penetration Tester", "Web & API Security", "Broken Access Control"], r = 0, i = roles[0].length, del = false;
+    var el = document.getElementById("typed"); if (!el) return;
+    var roles = ["Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"], r = 0, i = 0, del = false;
+    if (reduce) { el.textContent = roles[0]; return; }
     (function tick() {
+      if (!document.body.contains(el)) return;
       var word = roles[r];
-      if (!del && i === word.length) { del = true; later(tick, 2200); return; }
-      if (del && i === 0) { del = false; r = (r + 1) % roles.length; }
-      i += del ? -1 : 1; el.textContent = roles[r].slice(0, i);
-      later(tick, del ? 35 : 75);
+      el.textContent = word.slice(0, i);
+      if (!del && i === word.length) { del = true; return later(tick, 1700); }
+      if (del && i === 0) { del = false; r = (r + 1) % roles.length; return later(tick, 350); }
+      i += del ? -1 : 1;
+      later(tick, del ? 28 : 70);
     })();
   }
   function runTerminal(lines) {
@@ -363,7 +366,7 @@
   }
   function setNav(id) {
     document.querySelectorAll("#nav a").forEach(function (x) {
-      var on = !!id && x.getAttribute("href") === "#" + id;
+      var on = !!id && x.getAttribute("data-sec") === id;
       x.classList.toggle("on", on);
       if (on) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current");
     });
@@ -381,13 +384,16 @@
   var current = null;
   function route() {
     var hash = decodeURIComponent(location.hash.replace(/^#/, ""));
-    if (Object.prototype.hasOwnProperty.call(LEGACY, hash)) { location.replace("#" + LEGACY[hash]); return; }
+    if (Object.prototype.hasOwnProperty.call(LEGACY, hash)) {
+      if (LEGACY[hash]) { location.replace("#" + LEGACY[hash]); return; }
+      history.replaceState(null, "", location.pathname + location.search); hash = "";
+    }
     var section = "", page = "home", arg = "";
     if (hash.charAt(0) === "/") {
       var parts = hash.slice(1).split("/"); page = parts[0]; arg = parts.slice(1).join("/");
     } else if (SECTIONS.indexOf(hash) !== -1) {
       section = hash;
-    } else if (hash && hash !== "top") {
+    } else if (hash) {
       page = "missing";
     }
     if (page === "home" && current === "home") { scrollToSection(section); return; }
@@ -418,6 +424,16 @@
     setNav(id);
   }
 
+  /* Home and the logo go to the bare address, with no "#..." at the end. */
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest && e.target.closest("a[data-home]");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    if (location.hash) history.pushState(null, "", location.pathname + location.search);
+    if (current === "home") scrollToSection("");
+    else route();
+  });
   window.addEventListener("hashchange", route);
+  window.addEventListener("popstate", function () { if (!location.hash) route(); });
   route();
 })();

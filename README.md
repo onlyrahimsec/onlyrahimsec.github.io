@@ -2,7 +2,7 @@
 
 The portfolio of **Md Rahim Rahman (Rahimsec)**, penetration tester: web and API security.
 
-**Live:** https://onlyrahimsec.github.io/Rahimsec_Career_Dashboard/
+**Live:** https://onlyrahimsec.github.io
 
 A static site with no build step. Everything you see comes from the files in `data/`.
 
@@ -33,7 +33,7 @@ A static site with no build step. Everything you see comes from the files in `da
 | `#/journey` | The full 90-day log |
 | `#/report` | The sample report |
 
-Old dashboard links still work: `#report` opens the report, `#log` opens the journey, and the removed job-hunt pages open the home page.
+Old dashboard links still work. `Rahimsec_Career_Dashboard/index.html` sends the old address (`onlyrahimsec.github.io/Rahimsec_Career_Dashboard/`) here, `#report` opens the report, `#log` opens the journey, and the removed job-hunt pages open the home page.
 
 ## Common updates
 
