@@ -1,11 +1,13 @@
 /* RahimSec portfolio. Plain JavaScript, no build step.
-   All content lives in data/*.js. Pages are chosen by the URL hash:
-     #about, #projects, ...   a section of the home page
-     #/project/<id>           a project page
-     #/labs, #/lab/<id>       all labs, one lab
-     #/writeups               all write-ups
-     #/journey                the full 90-day log
-     #/report                 the sanitised sample report */
+   All content lives in data/*.js. Pages are chosen by the address, with no "#":
+     /                        the home page (its sections scroll in place)
+     /project/<id>/           a project page
+     /labs/, /lab/<id>/       all labs, one lab
+     /writeups/               all write-ups
+     /journey/                the full 90-day log
+     /report/                 the sanitised sample report
+   Each of these has a small index.html in its folder (made by tools/build_pages.py) so a direct
+   visit works on GitHub Pages; 404.html catches anything new. */
 (function () {
   "use strict";
 
@@ -31,7 +33,7 @@
     return p.length === 3 ? +p[2] + " " + MONTHS[+p[1] - 1] + " " + p[0] : s;
   }
   function shortDate(s) { var d = fmtDate(s); return d.slice(0, d.lastIndexOf(" ")); }
-  function safeUrl(u) { return /^(https?:\/\/|mailto:|#|assets\/)/i.test(u || "") ? u : ""; }
+  function safeUrl(u) { return /^(https?:\/\/|mailto:|#|\/|assets\/)/i.test(u || "") ? u : ""; }
   function ext(u) { return /^https?:\/\//i.test(u) ? ' target="_blank" rel="noopener noreferrer"' : ""; }
   function a(url, html, cls) {
     var u = safeUrl(url);
@@ -55,7 +57,7 @@
   /* ---------- pieces used on more than one page ---------- */
   function labCard(l) {
     var tone = l.vuln === "BOLA" ? "good" : "";
-    return '<a class="card hover lab reveal" href="#/lab/' + esc(l.id) + '"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
+    return '<a class="card hover lab reveal" href="/lab/' + esc(l.id) + '/"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
       (l.level ? pill(l.level) : "") + "</div><h3>" + esc(l.title) + '</h3><div class="tgt">' + esc(l.target) + "</div><ol>" +
       (l.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" +
       '<div class="row"><span>' + esc(l.status) + " &middot; " + esc(shortDate(l.date)) + "</span><b>Full procedure " + ARROW + "</b></div></a>";
@@ -96,7 +98,7 @@
     apply("");
   }
   function crumb(parts) {
-    return '<div class="crumb"><a href="./" data-home>Home</a>' + parts.map(function (p) { return " / " + (p[1] ? '<a href="' + p[1] + '">' + esc(p[0]) + "</a>" : esc(p[0])); }).join("") + "</div>";
+    return '<div class="crumb"><a href="/">Home</a>' + parts.map(function (p) { return " / " + (p[1] ? '<a href="' + p[1] + '">' + esc(p[0]) + "</a>" : esc(p[0])); }).join("") + "</div>";
   }
   function pageHead(tag, title, sub, right) {
     return '<div class="page-head"><div><span class="tag">&gt;_ ' + tag + "</span><h1>" + title + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>" + (right || "<div></div>") + "</div>";
@@ -118,7 +120,7 @@
       "<h1>" + esc(P.name || "") + "</h1>" +
       '<div class="role"><span id="typed">' + esc(P.role || "") + '</span><span class="caret"></span></div>' +
       '<p class="lead">' + esc(P.lead || "") + "</p>" +
-      '<div class="btns"><a class="btn primary" href="#projects">See my work ' + ARROW + '</a><a class="btn" href="#/report">Sample pentest report</a><a class="btn" href="#contact">Contact me</a></div>' +
+      '<div class="btns"><a class="btn primary" href="/#projects" data-sec="projects">See my work ' + ARROW + '</a><a class="btn" href="/report/">Sample pentest report</a><a class="btn" href="/#contact" data-sec="contact">Contact me</a></div>' +
       '<div class="hlinks">' + links + "</div></div>" +
       '<div class="term" aria-hidden="true"><div class="tbar"><i></i><i></i><i></i><span>' + esc((P.handle || "rahimsec").toLowerCase()) + '@portfolio:~</span></div><div class="tbody" id="term"></div></div>' +
       "</div></section>";
@@ -145,7 +147,7 @@
     if (proj) {
       var shot = (proj.images || [])[0];
       var plinks = (proj.links || []).slice(0, 3).map(function (l, i) { return a(l.url, esc(l.label) + (i === 0 ? " " + ARROW : ""), "btn small" + (i === 0 ? " primary" : "")); }).join("") +
-        '<a class="btn small" href="#/project/' + esc(proj.id) + '">Project page</a>';
+        '<a class="btn small" href="/project/' + esc(proj.id) + '/">Project page</a>';
       h += '<div class="card proj reveal"><div><div class="pills">' + pill(proj.kind + (proj.status ? " · " + proj.status : ""), "good") + (proj.tags || []).slice(0, 1).map(function (t) { return pill(t); }).join("") + pill("MIT") +
         "</div><h3>" + esc(proj.name) + '</h3><p class="sum">' + esc(proj.summary) + "</p>" +
         (proj.facts ? '<div class="facts3">' + proj.facts.map(function (f) { return "<div><b>" + esc(f.n) + "</b><span>" + esc(f.l) + "</span></div>"; }).join("") + "</div>" : "") +
@@ -155,7 +157,7 @@
     (CD.projects || []).slice(1).forEach(function (p) {
       var first = (p.links || [])[0];
       h += '<div class="card small-proj reveal"><div><div class="pills">' + pill(p.kind, "accent") + (p.tags || []).slice(1, 4).map(function (t) { return pill(t); }).join("") +
-        "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.summary) + '</p></div><div class="btns"><a class="btn small" href="#/project/' + esc(p.id) + '">Details</a>' + (first ? a(first.url, esc(first.label) + " " + ARROW, "btn small") : "") + "</div></div>";
+        "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.summary) + '</p></div><div class="btns"><a class="btn small" href="/project/' + esc(p.id) + '/">Details</a>' + (first ? a(first.url, esc(first.label) + " " + ARROW, "btn small") : "") + "</div></div>";
     });
     h += "</div></section>";
 
@@ -170,13 +172,13 @@
     /* 05 write-ups */
     h += '<section class="sec" id="writeups"><div class="w">' + sh("write-ups", "05", "What I've written", "Step-by-step write-ups of labs I solved. Most are broken access control, the same class of bug NoiseDiff tests for.") +
       '<div class="reveal" id="wu-home">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div>" +
-      (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="#/writeups">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
+      (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="/writeups/">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 06 labs */
     var rest = labs.length - feat.length;
     h += '<section class="sec" id="labs"><div class="w">' + sh("labs", "06", "Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
       thmStrip() + '<div class="grid c3">' + feat.map(labCard).join("") + "</div>" +
-      (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="#/labs">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
+      (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="/labs/">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 07 skills */
     h += '<section class="sec" id="skills"><div class="w">' + sh("skills", "07", "Toolkit", "Green is proven by client work or a certificate. Blue is used in labs and projects. Amber is what I'm learning now. Grey is planned.") +
@@ -199,7 +201,7 @@
     /* 09 journey */
     h += '<section class="sec" id="journey"><div class="w">' + sh("journey", "09", "Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
       '<div class="jr"><div class="card prog reveal"><b>Day ' + day + "<small>/90</small></b>" + '<div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div>' +
-      "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="#/journey">Open the full log ' + ARROW + "</a></div>" +
+      "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="/journey/">Open the full log ' + ARROW + "</a></div>" +
       '<div class="card reveal">' + log.slice(0, 3).map(function (e) {
         return '<div class="ent"><div class="d">Day ' + e.day + "<small>" + esc(shortDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><p>" + esc(clip((e.did || [])[0], 190)) + "</p></div></div>";
       }).join("") + "</div></div></div></section>";
@@ -232,7 +234,7 @@
     var p = byId(CD.projects, id);
     if (!p) return notFound();
     var right = '<div class="btns">' + (p.links || []).slice(0, 1).map(function (l) { return a(l.url, esc(l.label) + " " + ARROW, "btn primary"); }).join("") + "</div>";
-    var h = '<div class="w page">' + crumb([["Projects", "#projects"], [p.name]]) +
+    var h = '<div class="w page">' + crumb([["Projects", "/#projects"], [p.name]]) +
       pageHead(esc(p.kind.toLowerCase()), esc(p.name), esc(p.summary), right) + '<div class="detail"><div>';
     if (p.why) h += '<div class="block reveal"><h2>Why I built it</h2><p>' + esc(p.why) + "</p></div>";
     if ((p.what || []).length) h += '<div class="block reveal"><h2>What it does</h2><ul class="bullets">' + p.what.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
@@ -267,7 +269,7 @@
     var labs = CD.labs || [], l = byId(labs, id);
     if (!l) return notFound();
     var i = labs.indexOf(l), prev = labs[i - 1], next = labs[i + 1];
-    var h = '<div class="w page">' + crumb([["Labs", "#/labs"], [l.title]]) +
+    var h = '<div class="w page">' + crumb([["Labs", "/labs/"], [l.title]]) +
       pageHead(esc(l.platform.toLowerCase()), esc(l.title), esc(l.summary), "") + '<div class="detail"><div>' +
       '<div class="block reveal"><h2>Target</h2><div class="tgt" style="font-size:15px;margin:0">' + esc(l.target) + "</div></div>" +
       '<div class="block reveal"><h2>Procedure</h2><ol class="steps">' + (l.procedure || []).map(function (s) {
@@ -278,8 +280,8 @@
     }).join("") + "</div></div>";
     h += '<div class="block reveal">' + (l.rootCause ? '<div class="callout"><h3>Root cause</h3><p>' + esc(l.rootCause) + "</p></div>" : "") +
       (l.fix ? '<div class="callout"><h3>Fix</h3><p>' + esc(l.fix) + "</p></div>" : "") + "</div>" +
-      '<div class="btns reveal">' + (prev ? '<a class="btn small" href="#/lab/' + esc(prev.id) + '">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
-      (next ? '<a class="btn small" href="#/lab/' + esc(next.id) + '">' + esc(clip(next.title, 40)) + " " + ARROW + "</a>" : "") + "</div>";
+      '<div class="btns reveal">' + (prev ? '<a class="btn small" href="/lab/' + esc(prev.id) + '/">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
+      (next ? '<a class="btn small" href="/lab/' + esc(next.id) + '/">' + esc(clip(next.title, 40)) + " " + ARROW + "</a>" : "") + "</div>";
     h += '</div><aside class="side"><div class="card"><h3>Lab details</h3>' +
       '<div class="kv"><span>Platform</span><b>' + esc(l.platform) + '</b></div><div class="kv"><span>Bug class</span><b>' + esc(l.vuln) + "</b></div>" +
       (l.level ? '<div class="kv"><span>Level</span><b>' + esc(l.level) + "</b></div>" : "") +
@@ -312,15 +314,15 @@
 
   function reportPage() {
     var s = (CD.samples || [])[0] || {};
-    var f = "assets/sample-report/RahimSec_Sanitised_Pentest_Report.pdf";
-    return '<div class="w page">' + crumb([["Work samples", "#samples"], ["Sample report"]]) +
+    var f = "/assets/sample-report/RahimSec_Sanitised_Pentest_Report.pdf";
+    return '<div class="w page">' + crumb([["Work samples", "/#samples"], ["Sample report"]]) +
       pageHead("sample report", esc(s.title || "Sample report"), "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use. " + esc(s.desc || ""),
         '<div class="btns"><a class="btn primary" href="' + f + '" target="_blank" rel="noopener">Open PDF ' + ARROW + '</a><a class="btn" href="' + f + '" download>Download</a></div>') +
       '<iframe class="report-frame reveal" src="' + f + '#view=FitH" title="Sanitised penetration test report"></iframe></div>';
   }
 
   function notFound() {
-    return '<div class="w page">' + pageHead("404", "Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="./" data-home>Go home ' + ARROW + "</a>") + "</div>";
+    return '<div class="w page">' + pageHead("404", "Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="/">Go home ' + ARROW + "</a>") + "</div>";
   }
 
   /* ---------- effects ---------- */
@@ -382,20 +384,30 @@
 
   /* ---------- router ---------- */
   var current = null;
+  var PAGES = ["project", "labs", "lab", "writeups", "journey", "report"];
+  // Old "#..." links (the dashboard, and this site before clean addresses) still work.
+  function fromHash(h) {
+    if (h.charAt(0) === "/") return h.replace(/\/?$/, "/");
+    if (Object.prototype.hasOwnProperty.call(LEGACY, h)) return LEGACY[h] ? (LEGACY[h].charAt(0) === "/" ? LEGACY[h] + "/" : "/#" + LEGACY[h]) : "/";
+    return "/#" + h;
+  }
+  function parse() {
+    var parts = location.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+    if (!parts.length || parts[0] === "index.html") return { page: "home", arg: "" };
+    if (PAGES.indexOf(parts[0]) !== -1) return { page: parts[0], arg: decodeURIComponent(parts.slice(1).join("/")) };
+    return { page: "missing", arg: "" };
+  }
   function route() {
+    var section = "";
     var hash = decodeURIComponent(location.hash.replace(/^#/, ""));
-    if (Object.prototype.hasOwnProperty.call(LEGACY, hash)) {
-      if (LEGACY[hash]) { location.replace("#" + LEGACY[hash]); return; }
-      history.replaceState(null, "", location.pathname + location.search); hash = "";
+    if (hash) {
+      var to = fromHash(hash), at = to.indexOf("#");
+      section = at === -1 ? "" : to.slice(at + 1);
+      if (SECTIONS.indexOf(section) === -1) section = "";
+      // show the clean address; a section is scrolled to below
+      history.replaceState(null, "", at === -1 ? to : to.slice(0, at));
     }
-    var section = "", page = "home", arg = "";
-    if (hash.charAt(0) === "/") {
-      var parts = hash.slice(1).split("/"); page = parts[0]; arg = parts.slice(1).join("/");
-    } else if (SECTIONS.indexOf(hash) !== -1) {
-      section = hash;
-    } else if (hash) {
-      page = "missing";
-    }
+    var r = parse(), page = r.page, arg = r.arg;
     if (page === "home" && current === "home") { scrollToSection(section); return; }
 
     stopFx();
@@ -403,8 +415,7 @@
       writeups: writeupsPage, journey: journeyPage, report: reportPage };
     app.innerHTML = (views[page] || notFound)();
     current = page;
-    document.body.classList.toggle("is-home", page === "home");
-    var titles = { home: "", project: (byId(CD.projects, arg) || {}).name, labs: "Labs", lab: (byId(CD.labs, arg) || {}).title, writeups: "Write-ups", journey: "Journey", report: "Sample report" };
+    var titles = { home: "", project: (byId(CD.projects, arg) || {}).name, labs: "Labs", lab: (byId(CD.labs, arg) || {}).title, writeups: "Write-ups", journey: "Journey", report: "Sample report", missing: "Not found" };
     document.title = (titles[page] ? titles[page] + " · " : "") + (P.name || "RahimSec") + " · Penetration Tester";
     reveal();
     if (page === "home") { homeAfter(); scrollToSection(section, true); }
@@ -417,23 +428,35 @@
     }
   }
   function scrollToSection(id, instant) {
-    if (!id) { window.scrollTo({ top: 0, behavior: instant || reduce ? "auto" : "smooth" }); return; }
+    var how = instant || reduce ? "auto" : "smooth";
+    if (!id || id === "top") { window.scrollTo({ top: 0, behavior: how }); return; }
     var el = document.getElementById(id); if (!el) return;
     el.querySelectorAll(".reveal").forEach(function (e) { e.classList.add("in"); });
-    el.scrollIntoView({ behavior: instant || reduce ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: how, block: "start" });
     setNav(id);
   }
 
-  /* Home and the logo go to the bare address, with no "#..." at the end. */
+  /* Links inside the site change the page without reloading, and never add "#" to the address. */
   document.addEventListener("click", function (e) {
-    var link = e.target.closest && e.target.closest("a[data-home]");
-    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    var link = e.target.closest && e.target.closest("a[href]");
+    if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (link.hasAttribute("data-skip")) { e.preventDefault(); app.focus(); return; }
+    if (link.target === "_blank" || link.hasAttribute("download")) return;
+    var url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || /\.(pdf|png|jpe?g|zip)$/i.test(url.pathname)) return;
+    var sec = url.hash.replace(/^#/, "");
+    var isHome = url.pathname === "/" || url.pathname === "/index.html";
+    if (!isHome && PAGES.indexOf(url.pathname.split("/")[1]) === -1) return;
     e.preventDefault();
-    if (location.hash) history.pushState(null, "", location.pathname + location.search);
-    if (current === "home") scrollToSection("");
-    else route();
+    if (isHome) {
+      if (location.pathname !== "/" || location.hash) history.pushState(null, "", "/");
+      if (current === "home") scrollToSection(sec); else { route(); scrollToSection(sec, true); }
+    } else {
+      if (url.pathname !== location.pathname) history.pushState(null, "", url.pathname);
+      route();
+    }
   });
+  window.addEventListener("popstate", route);
   window.addEventListener("hashchange", route);
-  window.addEventListener("popstate", function () { if (!location.hash) route(); });
   route();
 })();

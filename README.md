@@ -24,21 +24,25 @@ A static site with no build step. Everything you see comes from the files in `da
 
 ## Pages
 
-| Link | Page |
-|---|---|
-| `#about`, `#projects`, `#labs`, ... | A section of the home page |
-| `#/project/noisediff` | A project page |
-| `#/labs`, `#/lab/<id>` | All labs, one lab |
-| `#/writeups` | All write-ups |
-| `#/journey` | The full 90-day log |
-| `#/report` | The sample report |
+Clean addresses, no `#`:
 
-Old dashboard links still work. `Rahimsec_Career_Dashboard/index.html` sends the old address (`onlyrahimsec.github.io/Rahimsec_Career_Dashboard/`) here, `#report` opens the report, `#log` opens the journey, and the removed job-hunt pages open the home page.
+| Address | Page |
+|---|---|
+| `/` | Home. The menu scrolls to its sections in place |
+| `/project/noisediff/` | A project page |
+| `/labs/`, `/lab/<id>/` | All labs, one lab |
+| `/writeups/` | All write-ups |
+| `/journey/` | The full 90-day log |
+| `/report/` | The sample report |
+
+Each address has a small `index.html` in its folder so a direct visit works on GitHub Pages and shows the right title in link previews. `tools/build_pages.py` makes them. Run `python tools/build_pages.py` after adding or renaming a lab or project, or after editing `index.html`. Until then a new page still opens through `404.html`.
+
+Old links still work: `Rahimsec_Career_Dashboard/` sends the old dashboard address here, and old `#report`, `#log`, `#/labs` style links open the right page.
 
 ## Common updates
 
 - **New day in the challenge:** add an entry at the end of `data/log.js`.
-- **New lab:** copy an entry in `data/labs.js`, give it a new `id`, fill in `steps` (short) and `procedure` (full). Put screenshots in `assets/labs/`. Set `featured: true` to show it on the home page (keep it to three).
+- **New lab:** copy an entry in `data/labs.js`, give it a new `id`, fill in `steps` (short) and `procedure` (full). Put screenshots in `assets/labs/`. Set `featured: true` to show it on the home page (keep it to three). Then run `python tools/build_pages.py`.
 - **New write-up:** add a line at the top of `data/writeups.js`. If it belongs to a lab, add `lab: "<lab id>"`.
 - **Verify link for a certificate:** set `verify` in `data/profile.js` (`CD.certs`). The Verify row appears by itself.
 - **Resume button:** put the PDF in `assets/resume/` and set `resume` in `data/profile.js`. While it is empty, the button is hidden.

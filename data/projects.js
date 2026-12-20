@@ -1,5 +1,5 @@
 // PUBLIC data. One entry per project. The first one is the big featured card on the home page
-// and every project with a "why" gets its own page (#/project/<id>).
+// and every project with a "why" gets its own page (/project/<id>/).
 window.CD = window.CD || {};
 CD.projects = [
   {
