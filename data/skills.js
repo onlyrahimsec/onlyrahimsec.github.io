@@ -14,7 +14,8 @@ CD.skills = [
     { name: "Burp Suite Professional", status: "Proven", note: "Main web testing tool" },
     { name: "OWASP ZAP, Postman, Nikto", status: "Used", note: "" },
     { name: "Nmap, Wireshark", status: "Used", note: "" },
-    { name: "Nessus, OpenVAS", status: "Used", note: "" }
+    { name: "Nessus, OpenVAS", status: "Used", note: "" },
+    { name: "NoiseDiff (my own tool)", status: "Used", note: "BOLA testing on VAmPI, Juice Shop and crAPI" }
   ]},
   { group: "Cloud", items: [
     { name: "AWS architecture (IAM, S3, VPC, EC2)", status: "Proven", note: "Solutions Architect Associate and Cloud Practitioner, Nov 2026" },
@@ -31,7 +32,6 @@ CD.skills = [
   ]},
   { group: "Planned", items: [
     { name: "Burp Suite Certified Practitioner (BSCP)", status: "Planned", note: "Goal; PortSwigger Academy practice" },
-    { name: "Public write-ups and portfolio", status: "Planned", note: "December 2026" },
     { name: "Cloud security specialisation", status: "Planned", note: "To decide: next certificate after the job search" }
   ]}
 ];

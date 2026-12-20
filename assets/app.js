@@ -1,715 +1,423 @@
-/* Career Dashboard. Plain JavaScript, no build step.
-   Public data: data/*.js (committed). Private data: this browser's localStorage, with export/import. */
+/* RahimSec portfolio. Plain JavaScript, no build step.
+   All content lives in data/*.js. Pages are chosen by the URL hash:
+     #about, #projects, ...   a section of the home page
+     #/project/<id>           a project page
+     #/labs, #/lab/<id>       all labs, one lab
+     #/writeups               all write-ups
+     #/journey                the full 90-day log
+     #/report                 the sanitised sample report */
 (function () {
   "use strict";
 
   var CD = window.CD || {};
-  var KEY = "careerDashboard.v1";
-  var THEME_KEY = "careerDashboard.theme";
-
-  var APP_STATUS = ["Applied", "Screening", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
-  var OPEN_STATUS = ["Applied", "Screening", "Interview"];
-  var CO_STATUS = ["Not started", "Checked careers page", "Messaged", "Applied", "Interview", "Rejected", "No opening"];
-  var CONTACT_STATUS = ["To connect", "Request sent", "Connected", "In conversation", "Referred me"];
-  var SOURCES = ["LinkedIn Jobs", "Company careers page", "Referral", "Recruiter message", "Remote job board", "Other"];
-  var HOW = ["LinkedIn Easy Apply", "Company application form", "Email", "Referral", "Platform (e.g. Upwork)", "Other"];
-  var FITS = ["High", "Medium", "Low"];
+  var P = CD.profile || {};
+  var app = document.getElementById("app");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-  var TONE = {
-    "Applied": "accent", "Screening": "accent", "Interview": "good", "Offer": "good", "Rejected": "bad",
-    "No reply": "warn", "Withdrawn": "", "Not started": "", "Checked careers page": "accent", "Messaged": "accent",
-    "No opening": "warn", "To connect": "", "Request sent": "accent", "Connected": "good",
-    "In conversation": "good", "Referred me": "good", "High": "good", "Medium": "accent", "Low": "",
-    "Proven": "good", "Used": "accent", "Learning": "warn", "Planned": ""
-  };
+  var SECTIONS = ["about", "experience", "projects", "samples", "writeups", "labs", "skills", "certifications", "journey", "contact"];
+  // Old dashboard links that people may still have: send them somewhere sensible.
+  var LEGACY = { overview: "", home: "", log: "/journey", report: "/report", roadmap: "journey", tracker: "", companies: "", contacts: "", docs: "" };
+  var NAV_FOR = { project: "projects", labs: "labs", lab: "labs", writeups: "writeups", journey: "journey", report: "samples" };
 
   /* ---------- helpers ---------- */
-  var $ = function (s, el) { return (el || document).querySelector(s); };
-  var esc = function (s) {
+  function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
-  };
-  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
-  var iso = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
-  var todayISO = function () { return iso(new Date()); };
-  var addDays = function (s, n) { var d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return iso(d); };
-  var fmtDate = function (s) {
+  }
+  function fmtDate(s) {
     if (!s) return "";
-    var p = s.split("-");
-    if (p.length !== 3) return esc(s);
-    return parseInt(p[2], 10) + " " + MONTHS[parseInt(p[1], 10) - 1] + " " + p[0];
-  };
-  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
-  var slug = function (s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); };
-  var pill = function (text, tone) {
-    var t = tone != null ? tone : (TONE[text] || "");
-    return '<span class="pill ' + t + '">' + esc(text) + "</span>";
-  };
-  var safeUrl = function (u) { return /^https?:\/\//i.test(u || "") ? u : ""; };
-  var link = function (url, label) {
+    var p = String(s).split("-");
+    return p.length === 3 ? +p[2] + " " + MONTHS[+p[1] - 1] + " " + p[0] : s;
+  }
+  function shortDate(s) { var d = fmtDate(s); return d.slice(0, d.lastIndexOf(" ")); }
+  function safeUrl(u) { return /^(https?:\/\/|mailto:|#|assets\/)/i.test(u || "") ? u : ""; }
+  function ext(u) { return /^https?:\/\//i.test(u) ? ' target="_blank" rel="noopener noreferrer"' : ""; }
+  function a(url, html, cls) {
     var u = safeUrl(url);
-    return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + "</a>" : "";
-  };
-  var isDue = function (date, status) { return !!date && date <= todayISO() && OPEN_STATUS.indexOf(status) !== -1; };
-
+    return u ? '<a href="' + esc(u) + '"' + (cls ? ' class="' + cls + '"' : "") + ext(u) + ">" + html + "</a>" : "";
+  }
+  function pill(text, tone) { return '<span class="pill' + (tone ? " " + tone : "") + '">' + esc(text) + "</span>"; }
+  function clip(s, n) { s = String(s || ""); if (s.length <= n) return s; var c = s.slice(0, n); return c.slice(0, c.lastIndexOf(" ")) + "…"; }
   function dayNumber() {
-    var start = (CD.profile && CD.profile.startDate) || todayISO();
-    var n = Math.floor((new Date(todayISO() + "T00:00:00") - new Date(start + "T00:00:00")) / 86400000) + 1;
-    return Math.max(1, Math.min(90, n));
+    if (!P.startDate) return 0;
+    var start = new Date(P.startDate + "T00:00:00"), now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return Math.max(1, Math.min(90, Math.floor((now - start) / 864e5) + 1));
   }
+  function sh(tag, n, title, sub) {
+    return '<div class="sh reveal"><div><span class="tag">&gt;_ ' + tag + '</span><h2><span class="n">' + n + "</span>" + title + "</h2></div><p>" + sub + "</p></div>";
+  }
+  function byId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i].id === id) return list[i]; return null; }
+  var ARROW = "&rarr;";
+  var SHIELD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>';
 
-  /* ---------- storage ---------- */
-  function defaults() { return { applications: [], contacts: [], companyState: {}, customCompanies: [], updated: null }; }
-  var storageOk = true;
-  function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
-        var o = JSON.parse(raw), d = defaults();
-        Object.keys(d).forEach(function (k) { if (o[k] != null) d[k] = o[k]; });
-        return d;
-      }
-    } catch (e) { storageOk = false; }
-    return defaults();
+  /* ---------- pieces used on more than one page ---------- */
+  function labCard(l) {
+    var tone = l.vuln === "BOLA" ? "good" : "";
+    return '<a class="card hover lab reveal" href="#/lab/' + esc(l.id) + '"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
+      (l.level ? pill(l.level) : "") + "</div><h3>" + esc(l.title) + '</h3><div class="tgt">' + esc(l.target) + "</div><ol>" +
+      (l.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" +
+      '<div class="row"><span>' + esc(l.status) + " &middot; " + esc(shortDate(l.date)) + "</span><b>Full procedure " + ARROW + "</b></div></a>";
   }
-  var store = load();
-  function save() {
-    store.updated = new Date().toISOString();
-    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { storageOk = false; }
-    toast(storageOk ? "Saved" : "Could not save in this browser: export a backup");
+  function thmStrip() {
+    var t = CD.thm; if (!t) return "";
+    return '<div class="card thm reveal">' + t.stats.map(function (s) { return "<div><b>" + esc(s.n) + "</b><span>" + esc(s.l) + "</span></div>"; }).join("") +
+      '<div class="paths"><span>TryHackMe paths completed &middot; as of ' + esc(t.asOf) + "</span>" + t.paths.map(function (p) { return pill(p, "good"); }).join("") + "</div></div>";
   }
-  var toastTimer;
-  function toast(msg) {
-    var t = $("#toast");
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+  function writeupRow(w) {
+    var tone = w.platform === "PortSwigger" ? "accent" : "amber";
+    return '<a class="wr" data-platform="' + esc(w.platform) + '" href="' + esc(safeUrl(w.url)) + '"' + ext(w.url) + '><span class="d">' + esc(fmtDate(w.date)) + "</span><span>" + pill(w.platform, tone) +
+      "</span><h3>" + esc(w.title) + "<small>" + esc(w.sub) + '</small></h3><span class="go">Read on Medium ' + ARROW + "</span></a>";
   }
-
-  /* ---------- company data ---------- */
-  function allCompanies() {
-    var seed = (CD.companies || []).map(function (c) { return Object.assign({}, c, { id: slug(c.name), custom: false }); });
-    var custom = store.customCompanies.map(function (c) { return Object.assign({}, c, { custom: true }); });
-    return seed.concat(custom).map(function (c) { return Object.assign({}, c, { st: store.companyState[c.id] || {} }); });
+  function filterBar(list, key, label) {
+    var counts = {};
+    list.forEach(function (x) { counts[x[key]] = (counts[x[key]] || 0) + 1; });
+    return '<div class="filters" role="group" aria-label="' + label + '"><button type="button" data-f="" aria-pressed="true">All (' + list.length + ")</button>" +
+      Object.keys(counts).map(function (k) { return '<button type="button" data-f="' + esc(k) + '" aria-pressed="false">' + esc(k) + " (" + counts[k] + ")</button>"; }).join("") + "</div>";
   }
-  function setCompanyState(id, patch) {
-    store.companyState[id] = Object.assign({}, store.companyState[id] || {}, patch);
-  }
-
-  /* ---------- form dialog ---------- */
-  function fieldHtml(f, v) {
-    var val = v != null && v !== "" ? v : (f.def != null ? f.def : "");
-    var id = "f-" + f.name, ctl;
-    if (f.type === "select") {
-      ctl = '<select id="' + id + '" name="' + f.name + '">' + f.options.map(function (o) {
-        return "<option" + (o === val ? " selected" : "") + ">" + esc(o) + "</option>";
-      }).join("") + "</select>";
-    } else if (f.type === "textarea") {
-      ctl = '<textarea id="' + id + '" name="' + f.name + '" rows="3">' + esc(val) + "</textarea>";
-    } else {
-      ctl = '<input id="' + id + '" name="' + f.name + '" type="' + (f.type || "text") + '" value="' + esc(val) + '"' +
-        (f.required ? " required" : "") + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : "") + ">";
+  function wireFilter(root, itemSel, attr, limit) {
+    var bar = root.querySelector(".filters"); if (!bar) return;
+    var items = root.querySelectorAll(itemSel);
+    function apply(f) {
+      var shown = 0;
+      items.forEach(function (el) {
+        var ok = !f || el.getAttribute(attr) === f;
+        if (ok && limit && shown >= limit) ok = false;
+        el.style.display = ok ? "" : "none";
+        if (ok) shown++;
+      });
     }
-    return '<div class="field' + (f.wide ? " wide" : "") + '"><label for="' + id + '">' + esc(f.label) + "</label>" + ctl + "</div>";
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      bar.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      apply(b.getAttribute("data-f"));
+    });
+    apply("");
   }
-  function openForm(cfg) {
-    var dlg = $("#dlg"), form = $("#dlg-form");
-    form.innerHTML = "<h2>" + esc(cfg.title) + '</h2><div class="fields">' +
-      cfg.fields.map(function (f) { return fieldHtml(f, (cfg.values || {})[f.name]); }).join("") + "</div>" +
-      '<div class="actions">' + (cfg.onDelete ? '<button type="button" class="btn danger" id="dlg-del">Delete</button>' : "") +
-      '<span class="spacer"></span><button type="button" class="btn" id="dlg-cancel">Cancel</button>' +
-      '<button type="submit" class="btn primary">Save</button></div>';
-    form.onsubmit = function (e) {
-      e.preventDefault();
-      var o = {};
-      new FormData(form).forEach(function (v, k) { o[k] = String(v).trim(); });
-      cfg.onSave(o); save(); dlg.close(); route();
-    };
-    $("#dlg-cancel").onclick = function () { dlg.close(); };
-    if (cfg.onDelete) {
-      $("#dlg-del").onclick = function () {
-        if (window.confirm("Delete this entry?")) { cfg.onDelete(); save(); dlg.close(); route(); }
-      };
+  function crumb(parts) {
+    return '<div class="crumb"><a href="#top">Home</a>' + parts.map(function (p) { return " / " + (p[1] ? '<a href="' + p[1] + '">' + esc(p[0]) + "</a>" : esc(p[0])); }).join("") + "</div>";
+  }
+  function pageHead(tag, title, sub, right) {
+    return '<div class="page-head"><div><span class="tag">&gt;_ ' + tag + "</span><h1>" + title + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>" + (right || "<div></div>") + "</div>";
+  }
+
+  /* ---------- home ---------- */
+  function home() {
+    var day = dayNumber();
+    var links = (P.links || []).map(function (l) { return a(l.url, esc(l.label)); }).join("");
+    var proj = (CD.projects || [])[0];
+    var labs = CD.labs || [], feat = labs.filter(function (l) { return l.featured; }).slice(0, 3);
+    var wu = CD.writeups || [];
+    var log = (CD.log || []).slice().sort(function (x, y) { return y.day - x.day; });
+
+    var h = "";
+    /* hero */
+    h += '<section class="hero" id="top"><div class="scan" aria-hidden="true"></div><div class="w"><div class="hero-copy">' +
+      '<span class="tag live"><i class="pulse"></i>&gt;_ ' + esc(P.status || "") + "</span>" +
+      "<h1>" + esc(P.name || "") + "</h1>" +
+      '<div class="role"><span id="typed">' + esc(P.role || "") + '</span><span class="caret"></span></div>' +
+      '<p class="lead">' + esc(P.lead || "") + "</p>" +
+      '<div class="btns"><a class="btn primary" href="#projects">See my work ' + ARROW + '</a><a class="btn" href="#/report">Sample pentest report</a><a class="btn" href="#contact">Contact me</a></div>' +
+      '<div class="hlinks">' + links + "</div></div>" +
+      '<div class="term" aria-hidden="true"><div class="tbar"><i></i><i></i><i></i><span>' + esc((P.handle || "rahimsec").toLowerCase()) + '@portfolio:~</span></div><div class="tbody" id="term"></div></div>' +
+      "</div></section>";
+
+    /* number strip */
+    h += '<section class="strip" aria-label="Key numbers"><div class="w">' + (CD.stats || []).map(function (s) {
+      return '<div class="st"><b>' + esc(s.n) + "</b><span>" + esc(s.l) + "</span></div>";
+    }).join("") + "</div></section>";
+
+    /* 01 about */
+    h += '<section class="sec" id="about"><div class="w">' + sh("about", "01", "Who I am", "Penetration tester at CodemanBD and freelance on Upwork. I care about findings a developer can actually reproduce and fix.") +
+      '<div class="about"><div class="card bio reveal">' + (P.about || []).map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>" +
+      '<div class="card facts reveal">' + (P.facts || []).map(function (f) { return '<div class="kv"><span>' + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div></div></div></section>";
+
+    /* 02 experience */
+    h += '<section class="sec" id="experience"><div class="w">' + sh("experience", "02", "Where I've worked", "Client work first. Every number here matches my LinkedIn and resume.") +
+      '<div class="tl">' + (CD.experience || []).map(function (j) {
+        return '<div class="job reveal' + (j.now ? " now" : "") + '"><div class="when">' + esc(j.when) + "</div><h3>" + esc(j.role) + '</h3><div class="org">' + esc(j.org) + (j.type ? " <span>&middot; " + esc(j.type) + "</span>" : "") +
+          "</div><ul>" + (j.points || []).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></div>";
+      }).join("") + "</div></div></section>";
+
+    /* 03 projects */
+    h += '<section class="sec" id="projects"><div class="w">' + sh("projects", "03", "What I've built", "Tools I built to solve problems I kept hitting in real tests, tested in the open, with their limits written down.");
+    if (proj) {
+      var shot = (proj.images || [])[0];
+      var plinks = (proj.links || []).slice(0, 3).map(function (l, i) { return a(l.url, esc(l.label) + (i === 0 ? " " + ARROW : ""), "btn small" + (i === 0 ? " primary" : "")); }).join("") +
+        '<a class="btn small" href="#/project/' + esc(proj.id) + '">Project page</a>';
+      h += '<div class="card proj reveal"><div><div class="pills">' + pill(proj.kind + (proj.status ? " · " + proj.status : ""), "good") + (proj.tags || []).slice(0, 1).map(function (t) { return pill(t); }).join("") + pill("MIT") +
+        "</div><h3>" + esc(proj.name) + '</h3><p class="sum">' + esc(proj.summary) + "</p>" +
+        (proj.facts ? '<div class="facts3">' + proj.facts.map(function (f) { return "<div><b>" + esc(f.n) + "</b><span>" + esc(f.l) + "</span></div>"; }).join("") + "</div>" : "") +
+        '<div class="btns">' + plinks + "</div></div>" +
+        (shot ? '<figure class="shot"><img src="' + esc(shot.src) + '" alt="' + esc(shot.alt || "") + '" loading="lazy"><figcaption>' + esc(shot.cap || "") + "</figcaption></figure>" : "") + "</div>";
     }
-    dlg.showModal();
+    (CD.projects || []).slice(1).forEach(function (p) {
+      var first = (p.links || [])[0];
+      h += '<div class="card small-proj reveal"><div><div class="pills">' + pill(p.kind, "accent") + (p.tags || []).slice(1, 4).map(function (t) { return pill(t); }).join("") +
+        "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.summary) + '</p></div><div class="btns"><a class="btn small" href="#/project/' + esc(p.id) + '">Details</a>' + (first ? a(first.url, esc(first.label) + " " + ARROW, "btn small") : "") + "</div></div>";
+    });
+    h += "</div></section>";
+
+    /* 04 work samples */
+    h += '<section class="sec" id="samples"><div class="w">' + sh("work samples", "04", "Read my actual work", "Full documents, not summaries. The client report is sanitised and shared with the client's permission.") +
+      '<div class="grid c3">' + (CD.samples || []).map(function (s) {
+        var href = s.page || s.url;
+        return '<a class="card doc reveal" href="' + esc(safeUrl(href)) + '"' + ext(href) + '><div class="thumb"><img src="' + esc(s.thumb) + '" alt="" loading="lazy"></div><div class="body">' + pill(s.kind, "good") +
+          "<h3>" + esc(s.title) + "</h3><p>" + esc(s.desc) + '</p><div class="row"><span>' + esc(s.meta) + "</span><b>Open " + ARROW + "</b></div></div></a>";
+      }).join("") + "</div></div></section>";
+
+    /* 05 write-ups */
+    h += '<section class="sec" id="writeups"><div class="w">' + sh("write-ups", "05", "What I've written", "Step-by-step write-ups of labs I solved. Most are broken access control, the same class of bug NoiseDiff tests for.") +
+      '<div class="reveal" id="wu-home">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div>" +
+      (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="#/writeups">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
+
+    /* 06 labs */
+    var rest = labs.length - feat.length;
+    h += '<section class="sec" id="labs"><div class="w">' + sh("labs", "06", "Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
+      thmStrip() + '<div class="grid c3">' + feat.map(labCard).join("") + "</div>" +
+      (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="#/labs">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
+
+    /* 07 skills */
+    h += '<section class="sec" id="skills"><div class="w">' + sh("skills", "07", "Toolkit", "Green is proven by client work or a certificate. Blue is used in labs and projects. Amber is what I'm learning now. Grey is planned.") +
+      '<div class="legend reveal">' + pill("Proven", "good") + pill("Used", "accent") + pill("Learning", "amber") + pill("Planned") + "</div>" +
+      '<div class="grid c3">' + (CD.skills || []).map(function (g) {
+        return '<div class="card sk reveal"><h3>' + esc(g.group) + '</h3><div class="chips">' + g.items.map(function (i) {
+          var tone = { Proven: "good", Used: "accent", Learning: "amber" }[i.status] || "";
+          return '<span class="pill' + (tone ? " " + tone : "") + '" title="' + esc(i.status + (i.note ? ": " + i.note : "")) + '">' + esc(i.name) + "</span>";
+        }).join("") + "</div></div>";
+      }).join("") + "</div></div></section>";
+
+    /* 08 certifications */
+    h += '<section class="sec" id="certifications"><div class="w">' + sh("certifications", "08", "Credentials", "Industry certifications, with a link to check each one where the issuer offers it.") +
+      '<div class="grid c5">' + (CD.certs || []).map(function (c) {
+        return '<div class="card cert reveal"><div class="seal">' + SHIELD + "</div><h3>" + esc(c.name) + '</h3><div class="kvs">' +
+          '<div class="kv"><span>Issuer</span><b>' + esc(c.issuer || "—") + '</b></div><div class="kv"><span>Date</span><b>' + esc(c.date || "—") + "</b></div>" +
+          (c.verify ? '<div class="kv"><span>Verify</span><b>' + a(c.verify, "Check &nearr;") + "</b></div>" : "") + "</div></div>";
+      }).join("") + "</div></div></section>";
+
+    /* 09 journey */
+    h += '<section class="sec" id="journey"><div class="w">' + sh("journey", "09", "Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
+      '<div class="jr"><div class="card prog reveal"><b>Day ' + day + "<small>/90</small></b>" + '<div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div>' +
+      "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="#/journey">Open the full log ' + ARROW + "</a></div>" +
+      '<div class="card reveal">' + log.slice(0, 3).map(function (e) {
+        return '<div class="ent"><div class="d">Day ' + e.day + "<small>" + esc(shortDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><p>" + esc(clip((e.did || [])[0], 190)) + "</p></div></div>";
+      }).join("") + "</div></div></div></section>";
+
+    /* contact */
+    h += '<section class="contact" id="contact"><div class="w"><div class="reveal"><span class="tag">&gt;_ contact</span><h2>Hiring a pentester, or shipping something that needs <em>testing?</em></h2>' +
+      "<p>Full-time penetration testing and AppSec roles, or a web app, API or SaaS product to test before it ships.</p></div>" +
+      '<div class="cl reveal">' + a("mailto:" + P.email, "<span>Email</span><b>" + esc(P.email) + "</b>") +
+      (P.links || []).filter(function (l) { return l.label === "LinkedIn" || l.label === "GitHub"; }).map(function (l) {
+        return a(l.url, "<span>" + esc(l.label) + "</span><b>" + esc(l.url.replace(/^https?:\/\/(www\.)?/, "")) + "</b>");
+      }).join("") +
+      (P.resume ? a(P.resume, "<span>Resume</span><b>Download PDF &darr;</b>") : "") + "</div></div></section>";
+
+    return h;
+  }
+  function homeAfter() {
+    wireFilter(document.getElementById("wu-home"), ".wr", "data-platform", 5);
+    typeRoles();
+    runTerminal([
+      ["p", "whoami"], ["o", esc((P.handle || "").toLowerCase()) + " &mdash; " + esc((P.role || "").toLowerCase()) + ", " + esc(P.location || "")],
+      ["p", "cat focus.txt"], ["o", "web apps &nbsp;&middot;&nbsp; APIs &nbsp;&middot;&nbsp; broken access control &nbsp;&middot;&nbsp; AWS"],
+      ["p", "ls ./built"], ["o", "noisediff/ &nbsp; web3-scanner/"],
+      ["p", "status"], ['o', '<span class="g">available</span> &mdash; remote, hybrid or on-site']
+    ]);
+    watchSections();
   }
 
-  /* ---------- ui state (filters survive re-render) ---------- */
-  var ui = {
-    tracker: { q: "", status: "" },
-    companies: { q: "", group: "", fit: "", status: "" },
-    contacts: { q: "", status: "" }
-  };
-
-  /* ---------- views ---------- */
-  var views = {};
-  var currentView = "overview";
-
-  function head(title, sub, actionsHtml) {
-    return '<div class="page-head"><div><span class="tag">&gt;_ ' + esc(currentView) + '</span><h1>' + esc(title) + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") +
-      "</div><div>" + (actionsHtml || "") + "</div></div>";
+  /* ---------- pages ---------- */
+  function projectPage(id) {
+    var p = byId(CD.projects, id);
+    if (!p) return notFound();
+    var right = '<div class="btns">' + (p.links || []).slice(0, 1).map(function (l) { return a(l.url, esc(l.label) + " " + ARROW, "btn primary"); }).join("") + "</div>";
+    var h = '<div class="w page">' + crumb([["Projects", "#projects"], [p.name]]) +
+      pageHead(esc(p.kind.toLowerCase()), esc(p.name), esc(p.summary), right) + '<div class="detail"><div>';
+    if (p.why) h += '<div class="block reveal"><h2>Why I built it</h2><p>' + esc(p.why) + "</p></div>";
+    if ((p.what || []).length) h += '<div class="block reveal"><h2>What it does</h2><ul class="bullets">' + p.what.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    if ((p.images || []).length) h += '<div class="block reveal"><h2>Screenshots</h2><div class="figs' + (p.images.length > 1 ? " two" : "") + '">' + p.images.map(function (im) {
+      return '<figure class="shot"><img src="' + esc(im.src) + '" alt="' + esc(im.alt || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
+    }).join("") + "</div></div>";
+    if ((p.challenges || []).length) h += '<div class="block reveal"><h2>Challenges, and how I solved them</h2><ul class="pc">' + p.challenges.map(function (c) {
+      return "<li><strong>" + esc(c.p) + "</strong><span>" + esc(c.f) + "</span></li>";
+    }).join("") + "</ul></div>";
+    if ((p.results || []).length) h += '<div class="block reveal"><h2>What I tested, and what it found</h2><ul class="bullets">' + p.results.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    if ((p.limits || []).length) h += '<div class="block reveal"><h2>Honest limits</h2><ul class="bullets">' + p.limits.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    h += "</div><aside class=\"side\"><div class=\"card\"><h3>At a glance</h3>" +
+      (p.status ? '<div class="kv"><span>Version</span><b>' + esc(p.status) + "</b></div>" : "") +
+      (p.started ? '<div class="kv"><span>Started</span><b>' + esc(fmtDate(p.started)) + "</b></div>" : "") +
+      '<div class="kv"><span>Type</span><b>' + esc(p.kind) + '</b></div><div class="chips" style="margin-top:14px">' + (p.tags || []).map(function (t) { return pill(t); }).join("") + "</div></div>" +
+      ((p.links || []).length ? '<div class="card"><h3>Links</h3>' + p.links.map(function (l, i) { return a(l.url, esc(l.label) + " " + ARROW, "btn small" + (i === 0 ? " primary" : "")); }).join("") + "</div>" : "") +
+      (p.about ? '<div class="callout"><h3>About the code</h3><p>' + esc(p.about) + "</p></div>" : "") +
+      "</aside></div></div>";
+    return h;
   }
-  function privateBanner() {
-    return storageOk
-      ? '<div class="banner">Private page. What you enter here is saved only in this browser and is never part of the public site. Use Export backup to keep a copy.</div>'
-      : '<div class="banner warn">This browser is blocking local storage, so changes will not be kept. Export a backup before leaving.</div>';
+
+  function labsPage() {
+    var labs = CD.labs || [];
+    return '<div class="w page">' + crumb([["Labs"]]) +
+      pageHead("labs", "Labs I've solved, and how", "Every lab I've written up: the target, the bug, the exact steps, the root cause and the fix. The API labs were tested with NoiseDiff and confirmed by hand.") +
+      thmStrip() + '<div id="labs-all">' + filterBar(labs, "platform", "Filter labs") + '<div class="grid c3">' + labs.map(function (l) {
+        return labCard(l).replace('class="card hover lab reveal"', 'class="card hover lab reveal" data-platform="' + esc(l.platform) + '"');
+      }).join("") + "</div></div></div>";
   }
 
-  /* Overview = landing page + mission control */
-  var ICON = {
-    target: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
-    brief: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="0"/><path d="M9 7V4h6v3M3 13h18"/></svg>',
-    award: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>',
-    shield: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>'
-  };
-  var fx = { raf: 0, timers: [], io: null };
-  function fxStop() {
-    cancelAnimationFrame(fx.raf);
-    fx.timers.forEach(clearTimeout); fx.timers = [];
-    if (fx.io) { fx.io.disconnect(); fx.io = null; }
+  function labPage(id) {
+    var labs = CD.labs || [], l = byId(labs, id);
+    if (!l) return notFound();
+    var i = labs.indexOf(l), prev = labs[i - 1], next = labs[i + 1];
+    var h = '<div class="w page">' + crumb([["Labs", "#/labs"], [l.title]]) +
+      pageHead(esc(l.platform.toLowerCase()), esc(l.title), esc(l.summary), "") + '<div class="detail"><div>' +
+      '<div class="block reveal"><h2>Target</h2><div class="tgt" style="font-size:15px;margin:0">' + esc(l.target) + "</div></div>" +
+      '<div class="block reveal"><h2>Procedure</h2><ol class="steps">' + (l.procedure || []).map(function (s) {
+        return "<li><div><h3>" + esc(s.h) + "</h3><p>" + esc(s.p) + "</p></div></li>";
+      }).join("") + "</ol></div>";
+    if ((l.images || []).length) h += '<div class="block reveal"><h2>Evidence</h2><div class="figs">' + l.images.map(function (im) {
+      return '<figure class="shot"><img src="' + esc(im.src) + '" alt="' + esc(im.cap || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
+    }).join("") + "</div></div>";
+    h += '<div class="block reveal">' + (l.rootCause ? '<div class="callout"><h3>Root cause</h3><p>' + esc(l.rootCause) + "</p></div>" : "") +
+      (l.fix ? '<div class="callout"><h3>Fix</h3><p>' + esc(l.fix) + "</p></div>" : "") + "</div>" +
+      '<div class="btns reveal">' + (prev ? '<a class="btn small" href="#/lab/' + esc(prev.id) + '">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
+      (next ? '<a class="btn small" href="#/lab/' + esc(next.id) + '">' + esc(clip(next.title, 40)) + " " + ARROW + "</a>" : "") + "</div>";
+    h += '</div><aside class="side"><div class="card"><h3>Lab details</h3>' +
+      '<div class="kv"><span>Platform</span><b>' + esc(l.platform) + '</b></div><div class="kv"><span>Bug class</span><b>' + esc(l.vuln) + "</b></div>" +
+      (l.level ? '<div class="kv"><span>Level</span><b>' + esc(l.level) + "</b></div>" : "") +
+      '<div class="kv"><span>Date</span><b>' + esc(fmtDate(l.date)) + '</b></div><div class="kv"><span>Status</span><b>' + esc(l.status) + "</b></div>" +
+      '<div class="chips" style="margin-top:14px">' + (l.tools || []).map(function (t) { return pill(t); }).join("") + "</div></div>" +
+      (l.writeup || (l.links || []).length ? '<div class="card"><h3>Read more</h3>' + (l.writeup ? a(l.writeup, "Full write-up on Medium " + ARROW, "btn small primary") : "") +
+        (l.links || []).map(function (x) { return a(x.url, esc(x.label) + " " + ARROW, "btn small"); }).join("") + "</div>" : "") +
+      "</aside></div></div>";
+    return h;
   }
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function later(fn, ms) { fx.timers.push(setTimeout(fn, ms)); }
 
-  function heroCanvas() {
-    var c = $("#fx"); if (!c) return;
-    var ctx = c.getContext("2d"), chars = "01{}[]<>/$#%&;=+*ABCDEF".split(""), cols, drops, size = 16;
-    function fit() {
-      var r = c.parentNode.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      c.width = r.width * dpr; c.height = r.height * dpr; c.style.width = r.width + "px"; c.style.height = r.height + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(r.width / size); drops = [];
-      for (var i = 0; i < cols; i++) drops.push(Math.random() * -40);
-      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, r.width, r.height);
-    }
-    fit();
-    window.addEventListener("resize", fit, { passive: true });
-    var last = 0;
-    function draw(t) {
-      if (!document.body.contains(c)) { window.removeEventListener("resize", fit); return; }
-      fx.raf = requestAnimationFrame(draw);
-      if (t - last < 60) return; last = t;
-      var w = c.clientWidth, h = c.clientHeight;
-      ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(0, 0, w, h);
-      ctx.font = "13px 'Fira Code', monospace";
-      for (var i = 0; i < cols; i++) {
-        var y = drops[i] * size;
-        ctx.fillStyle = Math.random() > 0.96 ? "rgba(255,255,255,0.9)" : "rgba(175,255,0,0.55)";
-        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * size, y);
-        if (y > h && Math.random() > 0.975) drops[i] = 0;
-        drops[i] += 0.6;
-      }
-    }
-    if (reduce) { draw(100); cancelAnimationFrame(fx.raf); } else fx.raf = requestAnimationFrame(draw);
+  function writeupsPage() {
+    var wu = CD.writeups || [];
+    return '<div class="w page">' + crumb([["Write-ups"]]) +
+      pageHead("write-ups", "What I've written", "Step-by-step write-ups, published on Medium. The PortSwigger ones also have a lab page here with the root cause and the fix.") +
+      '<div id="wu-all">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div></div>";
   }
+
+  function journeyPage() {
+    var day = dayNumber();
+    var log = (CD.log || []).slice().sort(function (x, y) { return y.day - x.day; });
+    return '<div class="w page">' + crumb([["Journey"]]) +
+      pageHead("journey", "90 days, in public", "Day " + day + " of 90 in the " + esc(P.challenge || "") + " challenge, started " + esc(fmtDate(P.startDate)) + ". One honest entry a day, mistakes included.",
+        '<div style="min-width:260px"><div class="bar" style="margin:0 0 10px"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div><span class="mono muted" style="font-size:12.5px">' + Math.round(day / 90 * 100) + "% complete</span></div>") +
+      '<div class="log-list">' + log.map(function (e) {
+        return '<div class="card log-entry reveal"><div class="d">Day ' + e.day + "<small>" + esc(fmtDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><ul>" +
+          (e.did || []).map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul><p class="note"><b>Learned:</b> ' + esc(e.learned) + " <b>Next:</b> " + esc(e.next) + "</p></div></div>";
+      }).join("") + "</div></div>";
+  }
+
+  function reportPage() {
+    var s = (CD.samples || [])[0] || {};
+    var f = "assets/sample-report/RahimSec_Sanitised_Pentest_Report.pdf";
+    return '<div class="w page">' + crumb([["Work samples", "#samples"], ["Sample report"]]) +
+      pageHead("sample report", esc(s.title || "Sample report"), "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use. " + esc(s.desc || ""),
+        '<div class="btns"><a class="btn primary" href="' + f + '" target="_blank" rel="noopener">Open PDF ' + ARROW + '</a><a class="btn" href="' + f + '" download>Download</a></div>') +
+      '<iframe class="report-frame reveal" src="' + f + '#view=FitH" title="Sanitised penetration test report"></iframe></div>';
+  }
+
+  function notFound() {
+    return '<div class="w page">' + pageHead("404", "Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="#top">Go home ' + ARROW + "</a>") + "</div>";
+  }
+
+  /* ---------- effects ---------- */
+  var timers = [], io = null, sio = null;
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function stopFx() { timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; }
 
   function typeRoles() {
-    var el = $("#typed"); if (!el) return;
-    var roles = ["Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"], r = 0, i = 0, del = false;
-    if (reduce) { el.textContent = roles[0]; return; }
+    var el = document.getElementById("typed"); if (!el || reduce) return;
+    var roles = [P.role || "Penetration Tester", "Web & API Security", "Broken Access Control"], r = 0, i = roles[0].length, del = false;
     (function tick() {
-      if (!document.body.contains(el)) return;
       var word = roles[r];
-      el.textContent = word.slice(0, i);
-      if (!del && i === word.length) { del = true; return later(tick, 1700); }
-      if (del && i === 0) { del = false; r = (r + 1) % roles.length; return later(tick, 350); }
-      i += del ? -1 : 1;
-      later(tick, del ? 28 : 70);
+      if (!del && i === word.length) { del = true; later(tick, 2200); return; }
+      if (del && i === 0) { del = false; r = (r + 1) % roles.length; }
+      i += del ? -1 : 1; el.textContent = roles[r].slice(0, i);
+      later(tick, del ? 35 : 75);
     })();
   }
-
   function runTerminal(lines) {
-    var box = $("#term"); if (!box) return;
-    if (reduce) { box.innerHTML = lines.map(function (l) { return '<div class="' + l.c + '">' + l.t + "</div>"; }).join(""); return; }
-    var li = 0;
+    var box = document.getElementById("term"); if (!box) return;
+    var html = function (l) { return l[0] === "p" ? '<div><span class="g">$</span> ' + l[1] + "</div>" : '<div class="o">' + l[1] + "</div>"; };
+    if (reduce) { box.innerHTML = lines.map(html).join(""); return; }
+    var n = 0;
     (function next() {
-      if (!document.body.contains(box) || li >= lines.length) { if (box) box.insertAdjacentHTML("beforeend", '<div class="p"><span class="caret"></span></div>'); return; }
-      var l = lines[li++], row = document.createElement("div"); row.className = l.c; box.appendChild(row);
-      var k = 0, plain = l.t.replace(/<[^>]+>/g, "");
-      if (l.c.indexOf("out") !== -1) { row.innerHTML = l.t; return later(next, 260); }
-      (function typeCh() {
-        if (!document.body.contains(row)) return;
-        row.textContent = plain.slice(0, ++k);
-        if (k < plain.length) later(typeCh, 22); else { row.innerHTML = l.t; later(next, 320); }
-      })();
+      if (n >= lines.length) return;
+      var l = lines[n++];
+      if (l[0] === "o") { box.insertAdjacentHTML("beforeend", html(l)); later(next, 260); return; }
+      var div = document.createElement("div"); div.innerHTML = '<span class="g">$</span> '; box.appendChild(div);
+      var t = l[1], k = 0;
+      (function ch() { if (k <= t.length) { div.innerHTML = '<span class="g">$</span> ' + t.slice(0, k++); later(ch, 45); } else later(next, 180); })();
     })();
   }
-
-  function countUp() {
-    document.querySelectorAll("[data-count]").forEach(function (el) {
-      var to = parseInt(el.dataset.count, 10), start = null;
-      if (reduce || !to) { el.textContent = to; return; }
-      (function step(t) {
-        if (!document.body.contains(el)) return;
-        if (start === null) start = t;
-        var p = Math.min((t - start) / 900, 1);
-        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(step);
-      })(performance.now());
-    });
-  }
-
   function reveal() {
     var els = document.querySelectorAll(".reveal");
     if (reduce || !("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("in"); }); return; }
-    fx.io = new IntersectionObserver(function (en) {
-      en.forEach(function (x) { if (x.isIntersecting) { var t = x.target; t.classList.add("in"); fx.io.unobserve(t); setTimeout(function () { t.style.transitionDelay = ""; }, 1000); } });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
-    els.forEach(function (e, i) { e.style.transitionDelay = (i % 4) * 70 + "ms"; fx.io.observe(e); });
+    io = new IntersectionObserver(function (en) {
+      en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("in"); io.unobserve(x.target); } });
+    }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+    els.forEach(function (e, i) { e.style.transitionDelay = (i % 4) * 60 + "ms"; io.observe(e); });
   }
-
-  views.overview = {
-    html: function () {
-      var p = CD.profile || {}, day = dayNumber();
-      var apps = store.applications;
-      var open = apps.filter(function (a) { return OPEN_STATUS.indexOf(a.status) !== -1; });
-      var interviews = apps.filter(function (a) { return a.status === "Interview" || a.status === "Offer"; });
-      var dueApps = open.filter(function (a) { return isDue(a.followUp, a.status); });
-      var dueContacts = store.contacts.filter(function (c) { return c.nextFollowUp && c.nextFollowUp <= todayISO() && c.status !== "Referred me"; });
-      var cs = allCompanies();
-      var checked = cs.filter(function (c) { return c.st.status && c.st.status !== "Not started"; }).length;
-      var latest = (CD.log || []).slice().sort(function (a, b) { return b.day - a.day; })[0];
-      var links = (p.links || []).map(function (l) { return link(l.url, l.label); }).join("");
-
-      var dueList = dueApps.map(function (a) {
-        return '<li><span class="l"><a href="#tracker">' + esc(a.company) + '</a> <span class="muted">' + esc(a.role) + '</span></span><span class="due date">' + fmtDate(a.followUp) + "</span></li>";
-      }).concat(dueContacts.map(function (c) {
-        return '<li><span class="l"><a href="#contacts">' + esc(c.name) + '</a> <span class="muted">' + esc(c.company) + '</span></span><span class="due date">' + fmtDate(c.nextFollowUp) + "</span></li>";
-      })).join("");
-
-      var pillars = [
-        ["01", "Proven impact", "25+ penetration tests across web applications, APIs and networks, with 7+ vulnerabilities reported to development teams and retested to confirm the fixes."],
-        ["02", "Cloud foundation", "AWS Certified Solutions Architect Associate and Cloud Practitioner, both passed in November 2026."],
-        ["03", "Verified credentials", "CEH Master, CEH and CCT from EC-Council, plus ISO/IEC 27001 Lead Auditor and CRTOM."],
-        ["04", "Active practice", "Top 1% globally on TryHackMe, with the Junior Penetration Tester and SOC Level 1 paths completed."]
-      ].map(function (x) {
-        return '<div class="card pillar reveal"><span class="n">' + x[0] + "</span><h3>" + x[1] + "</h3><p>" + x[2] + "</p></div>";
-      }).join("");
-
-      var tool = (CD.skills || []).map(function (g) {
-        return '<div class="card reveal"><h3>' + esc(g.group) + '</h3><div class="chips tight">' + g.items.map(function (i) {
-          return pill(i.name, i.status === "Proven" ? "good" : i.status === "Used" ? "accent" : i.status === "Learning" ? "warn" : "");
-        }).join("") + "</div></div>";
-      }).join("");
-
-      var certs = (CD.certs || []).map(function (c) {
-        return '<div class="card cert reveal"><div class="seal">' + ICON.shield + "</div><h3>" + esc(c.name) + '</h3><div class="kv"><span>Issued by</span><b>' + esc(c.issuer || "-") + '</b></div><div class="kv"><span>Date</span><b>' + esc(c.date || "-") + "</b></div></div>";
-      }).join("");
-
-      return '<section class="hero"><canvas id="fx" aria-hidden="true"></canvas><div class="hero-shade"></div><div class="scan" aria-hidden="true"></div>' +
-        '<div class="hero-in"><div class="hero-copy">' +
-        '<span class="tag live"><i class="pulse"></i>&gt;_ SYSTEM ONLINE</span>' +
-        '<h1 class="hero-name">' + esc(p.name || "Md Rahim Rahman") + "</h1>" +
-        '<div class="hero-role"><span id="typed"></span><span class="caret"></span></div>' +
-        '<p class="hero-lead">Finding the vulnerabilities that matter before attackers do. This dashboard tracks my road to a full-time penetration testing role, from daily progress to every application.</p>' +
-        '<div class="hero-cta"><a class="btn primary" href="#tracker">Open job tracker &rarr;</a><a class="btn" href="#roadmap">View roadmap</a></div>' +
-        '<div class="hero-links">' + links + "</div></div>" +
-        '<div class="hero-side"><div class="term"><div class="term-bar"><i></i><i></i><i></i><span>rahimsec@career:~</span></div><div class="term-body" id="term"></div></div>' +
-        '<div class="mini-row"><div class="card mini"><span class="ic">' + ICON.target + '</span><b>CTF</b><small>Top 1% Global Rank</small></div>' +
-        '<div class="card mini"><span class="ic">' + ICON.brief + '</span><b>Experience</b><small>AppSec | VAPT | Pentest</small></div>' +
-        '<div class="card mini"><span class="ic">' + ICON.award + '</span><b>Certified</b><small>CEH Master | CCT | AWS</small></div></div></div></div>' +
-        '<a class="scroll-hint" href="#mission" aria-label="Scroll down"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></a></section>' +
-
-        '<section class="sec" id="mission"><div class="sec-head reveal"><span class="tag">&gt;_ mission control</span><h2>Where things stand today</h2><p>' + esc(p.challenge || "") + ". Live numbers from this dashboard.</p></div>" +
-        '<div class="grid cols-4">' +
-        '<div class="card stat reveal"><div class="num">Day <span data-count="' + day + '">0</span><span class="muted">/90</span></div><div class="lbl">90-day challenge</div><div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div></div>' +
-        '<div class="card stat reveal"><div class="num" data-count="' + apps.length + '">0</div><div class="lbl">Applications sent (' + open.length + ' open)</div></div>' +
-        '<div class="card stat reveal"><div class="num" data-count="' + interviews.length + '">0</div><div class="lbl">Interviews and offers</div></div>' +
-        '<div class="card stat reveal"><div class="num"><span data-count="' + checked + '">0</span><span class="muted">/' + cs.length + '</span></div><div class="lbl">Companies checked</div></div></div>' +
-        '<div class="grid cols-2" style="margin-top:16px"><div class="stack">' +
-        '<div class="card reveal"><h2>Follow-ups due</h2>' + (dueList ? '<ul class="list">' + dueList + "</ul>" : '<p class="muted">Nothing due. Follow-up dates appear here once they pass.</p>') + "</div>" +
-        '<div class="card reveal"><h2>Goals</h2><ul>' + (CD.goals || []).map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul></div></div>" +
-        '<div class="card reveal"><h2>Latest log entry</h2>' + (latest ? '<p><strong>Day ' + latest.day + " &middot; " + esc(latest.title) + '</strong><br><span class="muted">' + fmtDate(latest.date) + "</span></p><ul>" +
-          latest.did.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul><p class="muted" style="margin-top:10px">Next: ' + esc(latest.next) + '</p><a class="btn small" href="#log">Open full log</a>' : '<p class="muted">No entries yet.</p>') + "</div></div></section>" +
-
-        '<section class="sec"><div class="sec-head reveal"><span class="tag">&gt;_ expertise</span><h2>Professional expertise</h2><p>Measurable impact through vulnerability identification and strategic risk mitigation.</p></div><div class="grid cols-2">' + pillars + "</div></section>" +
-        '<section class="sec"><div class="sec-head reveal"><span class="tag">&gt;_ toolkit</span><h2>Technical toolkit</h2><p>Green means proven by a certificate or client work. Edit data/skills.js to update.</p></div><div class="grid cols-2">' + tool + "</div></section>" +
-        '<section class="sec"><div class="sec-head reveal"><span class="tag">&gt;_ credentials</span><h2>Certification gallery</h2><p>Industry-recognised credentials validating technical proficiency.</p></div><div class="grid cols-3">' + certs + "</div></section>" +
-        '<section class="cta reveal"><h2>Next move: turn research into conversations</h2><p>Track every company, contact and follow-up in one place.</p><div class="hero-cta" style="justify-content:center"><a class="btn primary" href="#companies">Browse companies</a><a class="btn" href="#contacts">Open contacts</a></div></section>';
-    },
-    after: function () {
-      heroCanvas(); typeRoles();
-      var day = dayNumber();
-      runTerminal([
-        { c: "p", t: '<span class="g">$</span> whoami' },
-        { c: "out", t: "rahimsec &mdash; penetration tester" },
-        { c: "p", t: '<span class="g">$</span> status --challenge' },
-        { c: "out", t: 'Career Crackerz &middot; <span class="g">Day ' + day + "/90</span>" },
-        { c: "p", t: '<span class="g">$</span> ls ./focus' },
-        { c: "out", t: "web&nbsp; api&nbsp; cloud&nbsp; network" }
-      ]);
-    }
-  };
-
-  /* Roadmap */
-  views.roadmap = {
-    html: function () {
-      var stateLabel = { done: "Done", doing: "In progress", next: "Next", later: "Later" };
-      return head("Roadmap", "The 90-day plan and the longer goals. Edit data/roadmap.js to change it.") +
-        '<div class="grid cols-2">' + (CD.roadmap || []).map(function (ph) {
-          return '<div class="card phase"><div><span class="muted mono">' + esc(ph.phase) + "</span><h2>" + esc(ph.title) + " " + pill(stateLabel[ph.state] || ph.state, ph.state === "done" ? "good" : ph.state === "doing" ? "accent" : "") + "</h2></div><ul>" +
-            ph.items.map(function (i) { return '<li><span class="dot ' + i.s + '"></span><span>' + esc(i.t) + "</span></li>"; }).join("") + "</ul></div>";
-        }).join("") + "</div>";
-    }
-  };
-
-  /* Skills */
-  views.skills = {
-    html: function () {
-      var certs = (CD.certs || []).map(function (c) {
-        return '<li><span class="l">' + esc(c.name) + (c.issuer ? ' <span class="muted">· ' + esc(c.issuer) + "</span>" : "") + '</span><span class="muted date">' + esc(c.date) + "</span></li>";
-      }).join("");
-      return head("Skills and certificates", "Proven means a certificate or client work backs it. Edit data/skills.js and data/profile.js.") +
-        '<div class="grid cols-2"><div class="stack">' + (CD.skills || []).map(function (g) {
-          return '<div class="card skill-group"><h2>' + esc(g.group) + "</h2>" + g.items.map(function (i) {
-            return '<div class="skill-row"><span>' + esc(i.name) + "</span>" + pill(i.status) + '<span class="muted note">' + esc(i.note) + "</span></div>";
-          }).join("") + "</div>";
-        }).join("") + '</div><div class="card" style="align-self:start"><h2>Certificates</h2><ul class="list">' + certs + "</ul></div></div>";
-    }
-  };
-
-  /* 90-day log + post builder */
-  views.log = {
-    html: function () {
-      var day = dayNumber();
-      var entries = (CD.log || []).slice().sort(function (a, b) { return b.day - a.day; }).map(function (e) {
-        return '<div class="card log-entry"><div><div class="d">Day ' + e.day + '</div><div class="muted">' + fmtDate(e.date) + "</div></div><div><h3>" + esc(e.title) + "</h3><ul>" +
-          e.did.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul><p class="muted" style="margin:0">Learned: ' + esc(e.learned) + " Next: " + esc(e.next) + "</p></div></div>";
-      }).join("");
-      return head("90-day log", "One entry per day. Add entries to data/log.js. The builder below writes the daily post for you.") +
-        '<div class="card" style="margin-bottom:14px"><h2>Daily post builder</h2><div class="fields">' +
-        '<div class="field"><label for="pb-day">Day number</label><input id="pb-day" type="number" min="1" max="90" value="' + day + '"></div>' +
-        '<div class="field"><label for="pb-title">Short title (optional)</label><input id="pb-title" type="text"></div>' +
-        '<div class="field wide"><label for="pb-did">What I did (one per line)</label><textarea id="pb-did" rows="4"></textarea></div>' +
-        '<div class="field wide"><label for="pb-learned">What I learned</label><textarea id="pb-learned" rows="2"></textarea></div>' +
-        '<div class="field wide"><label for="pb-next">Tomorrow</label><input id="pb-next" type="text"></div></div>' +
-        '<div class="toolbar" style="margin-top:12px"><button class="btn primary" id="pb-gen" type="button">Generate post</button><button class="btn" id="pb-copy" type="button">Copy</button></div>' +
-        '<textarea class="post" id="pb-out" aria-label="Generated post" placeholder="Your post appears here"></textarea></div>' +
-        '<div class="stack">' + entries + "</div>";
-    },
-    after: function () {
-      $("#pb-gen").onclick = function () {
-        var day = $("#pb-day").value || dayNumber(), title = $("#pb-title").value.trim();
-        var did = $("#pb-did").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
-        var out = "Day " + day + "/90 | Career Crackerz" + (title ? " | " + title : "") + "\n\nWhat I did today\n" +
-          did.map(function (d) { return "→ " + d; }).join("\n") + "\n\nWhat I learned\n" + $("#pb-learned").value.trim() +
-          "\n\nTomorrow: " + $("#pb-next").value.trim() + "\n\n#CareerCrackerz #ProgrammingHero #PenetrationTesting #CyberSecurity";
-        $("#pb-out").value = out;
-      };
-      $("#pb-copy").onclick = function () {
-        var ta = $("#pb-out");
-        if (!ta.value) { toast("Generate the post first"); return; }
-        var ok = function () { toast("Copied"); };
-        var fallback = function () { ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { toast("Select the text and copy it"); } };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, fallback); else fallback();
-      };
-    }
-  };
-
-  /* Tracker */
-  function appFields(extra) {
-    return [
-      { name: "company", label: "Company", required: true },
-      { name: "role", label: "Role", required: true },
-      { name: "dateApplied", label: "Date applied", type: "date", def: todayISO() },
-      { name: "status", label: "Status", type: "select", options: APP_STATUS, def: "Applied" },
-      { name: "source", label: "Source (where you found it)", type: "select", options: SOURCES },
-      { name: "howApplied", label: "How you applied", type: "select", options: HOW },
-      { name: "jobUrl", label: "Job link", type: "url", ph: "https://" },
-      { name: "companyUrl", label: "Company website", type: "url", ph: "https://" },
-      { name: "resume", label: "Resume version", def: "Resume v1" },
-      { name: "followUp", label: "Follow-up date (blank = +7 days)", type: "date" },
-      { name: "contact", label: "Contact at the company", wide: true, ph: "Name, role (also add them in Contacts)" },
-      { name: "notes", label: "Notes", type: "textarea", wide: true }
-    ];
-  }
-  function openAppForm(app, prefill) {
-    var isNew = !app;
-    openForm({
-      title: isNew ? "Add application" : "Edit application",
-      fields: appFields(),
-      values: app || prefill || {},
-      onSave: function (o) {
-        if (!o.followUp && o.dateApplied) o.followUp = addDays(o.dateApplied, 7);
-        var cid = (app && app.companyId) || (prefill && prefill.companyId) || "";
-        if (isNew) store.applications.push(Object.assign({ id: uid(), companyId: cid }, o));
-        else Object.assign(app, o);
-        if (cid && (o.status === "Applied" || o.status === "Interview")) setCompanyState(cid, { status: o.status, last: o.dateApplied });
-      },
-      onDelete: isNew ? null : function () { store.applications = store.applications.filter(function (a) { return a.id !== app.id; }); }
+  function setNav(id) {
+    document.querySelectorAll("#nav a").forEach(function (x) {
+      var on = !!id && x.getAttribute("href") === "#" + id;
+      x.classList.toggle("on", on);
+      if (on) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current");
     });
   }
-  views.tracker = {
-    html: function () {
-      var counts = {};
-      store.applications.forEach(function (a) { counts[a.status] = (counts[a.status] || 0) + 1; });
-      var chips = APP_STATUS.filter(function (s) { return counts[s]; }).map(function (s) { return pill(s + " " + counts[s]); }).join("");
-      return head("Application tracker", "Every application, where it came from and when to follow up. " + '<span class="tag-private">Saved in this browser only.</span>',
-        '<button class="btn primary" data-action="add-app" type="button">Add application</button>') + privateBanner() +
-        (chips ? '<div class="chips">' + chips + "</div>" : "") +
-        '<div class="toolbar"><input type="search" id="q" placeholder="Search company, role, notes" value="' + esc(ui.tracker.q) + '">' +
-        '<select id="fs"><option value="">All statuses</option>' + APP_STATUS.map(function (s) { return "<option" + (ui.tracker.status === s ? " selected" : "") + ">" + s + "</option>"; }).join("") + '</select><span class="count" id="count"></span></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Company and role</th><th>Applied</th><th>Source</th><th>Status</th><th>Follow-up</th><th>Links</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
-    },
-    after: function () {
-      function fill() {
-        var q = ui.tracker.q.toLowerCase(), st = ui.tracker.status;
-        var list = store.applications.filter(function (a) {
-          return (!st || a.status === st) && (!q || (a.company + " " + a.role + " " + (a.notes || "") + " " + (a.contact || "")).toLowerCase().indexOf(q) !== -1);
-        }).sort(function (a, b) { return (b.dateApplied || "").localeCompare(a.dateApplied || ""); });
-        $("#count").textContent = list.length + " of " + store.applications.length;
-        $("#rows").innerHTML = list.length ? list.map(function (a) {
-          return "<tr><td><strong>" + esc(a.company) + '</strong><span class="meta">' + esc(a.role) + (a.resume ? " · " + esc(a.resume) : "") + "</span></td>" +
-            '<td class="date">' + fmtDate(a.dateApplied) + '</td><td>' + esc(a.source) + '<span class="meta">' + esc(a.howApplied) + "</span></td><td>" + pill(a.status) + "</td>" +
-            '<td class="date' + (isDue(a.followUp, a.status) ? " due" : "") + '">' + fmtDate(a.followUp) + '</td><td><div class="links">' + link(a.jobUrl, "Job") + link(a.companyUrl, "Website") + "</div></td>" +
-            '<td><button class="btn small" data-action="edit-app" data-id="' + a.id + '" type="button">Edit</button></td></tr>';
-        }).join("") : '<tr><td colspan="7" class="empty">' + (store.applications.length ? "No applications match." : "No applications yet. Add your first one, or open Companies and press Track on a company.") + "</td></tr>";
-      }
-      $("#q").oninput = function (e) { ui.tracker.q = e.target.value; fill(); };
-      $("#fs").onchange = function (e) { ui.tracker.status = e.target.value; fill(); };
-      fill();
-    }
-  };
-
-  /* Companies */
-  function companyFields() {
-    return [
-      { name: "name", label: "Company name", required: true },
-      { name: "group", label: "Group", type: "select", options: ["Pentest & security firms", "Software & product companies", "Banks, fintech & telco", "Government", "Remote & global", "Other"] },
-      { name: "location", label: "Location" },
-      { name: "fit", label: "Fit for you", type: "select", options: FITS, def: "Medium" },
-      { name: "what", label: "What they do", wide: true },
-      { name: "careersUrl", label: "Careers page link", type: "url", wide: true, ph: "https://" }
-    ];
+  function watchSections() {
+    if (!("IntersectionObserver" in window)) return;
+    sio = new IntersectionObserver(function (en) {
+      en.forEach(function (x) { if (x.isIntersecting) setNav(x.target.id === "contact" ? "" : x.target.id); });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    SECTIONS.forEach(function (s) { var el = document.getElementById(s); if (el) sio.observe(el); });
+    var hero = document.getElementById("top"); if (hero) sio.observe(hero);
   }
-  views.companies = {
-    html: function () {
-      var cs = allCompanies();
-      var groups = Array.from(new Set(cs.map(function (c) { return c.group; })));
-      var opt = function (arr, cur, all) { return '<option value="">' + all + "</option>" + arr.map(function (s) { return "<option" + (cur === s ? " selected" : "") + ">" + esc(s) + "</option>"; }).join(""); };
-      return head("Companies", "Seed list compiled 29 Nov 2026 from public directories and listings. It does not confirm any open position: check each careers page.",
-        '<button class="btn" data-action="add-company" type="button">Add company</button>') + privateBanner() +
-        '<div class="toolbar"><input type="search" id="q" placeholder="Search name or description" value="' + esc(ui.companies.q) + '">' +
-        '<select id="fg">' + opt(groups, ui.companies.group, "All groups") + '</select><select id="ff">' + opt(FITS, ui.companies.fit, "Any fit") + '</select>' +
-        '<select id="fs">' + opt(CO_STATUS, ui.companies.status, "Any status") + '</select><span class="count" id="count"></span></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Company</th><th>Group</th><th>Fit</th><th>What they do</th><th>Status</th><th>Links</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
-    },
-    after: function () {
-      var cs = allCompanies();
-      function fill() {
-        var u = ui.companies, q = u.q.toLowerCase();
-        var list = cs.filter(function (c) {
-          var st = c.st.status || "Not started";
-          return (!u.group || c.group === u.group) && (!u.fit || c.fit === u.fit) && (!u.status || st === u.status) &&
-            (!q || (c.name + " " + (c.what || "") + " " + (c.location || "")).toLowerCase().indexOf(q) !== -1);
-        });
-        $("#count").textContent = list.length + " of " + cs.length;
-        $("#rows").innerHTML = list.length ? list.map(function (c) {
-          var note = c.st.notes || c.note || "";
-          return '<tr><td><strong>' + esc(c.name) + '</strong><span class="meta">' + esc(c.location || "") + "</span></td><td>" + esc(c.group) + "</td><td>" + pill(c.fit) + "</td>" +
-            "<td>" + esc(c.what || "") + (note ? '<span class="meta">' + esc(note) + "</span>" : "") + '<span class="meta">Source: ' + esc(c.source || "added by you") + "</span></td>" +
-            "<td>" + pill(c.st.status || "Not started") + (c.st.last ? '<span class="meta">' + fmtDate(c.st.last) + "</span>" : "") + '</td><td><div class="links">' +
-            link(c.st.careersUrl || c.careersUrl, "Careers") + link(c.jobLink, "Job listing") + "</div></td>" +
-            '<td><div class="links"><button class="btn small" data-action="edit-company" data-cid="' + c.id + '" type="button">Update</button>' +
-            '<button class="btn small" data-action="track-company" data-cid="' + c.id + '" type="button">Track</button></div></td></tr>';
-        }).join("") : '<tr><td colspan="7" class="empty">No companies match.</td></tr>';
-      }
-      $("#q").oninput = function (e) { ui.companies.q = e.target.value; fill(); };
-      $("#fg").onchange = function (e) { ui.companies.group = e.target.value; fill(); };
-      $("#ff").onchange = function (e) { ui.companies.fit = e.target.value; fill(); };
-      $("#fs").onchange = function (e) { ui.companies.status = e.target.value; fill(); };
-      fill();
-    }
-  };
-
-  /* Contacts */
-  function contactFields() {
-    return [
-      { name: "name", label: "Name", required: true },
-      { name: "company", label: "Company" },
-      { name: "title", label: "Role / title" },
-      { name: "linkedin", label: "LinkedIn profile link", type: "url", ph: "https://linkedin.com/in/..." },
-      { name: "status", label: "Connection status", type: "select", options: CONTACT_STATUS },
-      { name: "lastContact", label: "Last contacted", type: "date" },
-      { name: "nextFollowUp", label: "Next follow-up", type: "date" },
-      { name: "guidance", label: "Guidance they gave (advice, what they look for)", type: "textarea", wide: true },
-      { name: "notes", label: "Follow-up notes (what to say next)", type: "textarea", wide: true }
-    ];
-  }
-  views.contacts = {
-    html: function () {
-      return head("Contacts", "People to connect with at your target companies. " + '<span class="tag-private">Saved in this browser only.</span>',
-        '<button class="btn primary" data-action="add-contact" type="button">Add contact</button>') + privateBanner() +
-        '<div class="card" style="margin-bottom:14px"><h3>Who to look for at each company</h3><p class="muted" style="margin:0">A security lead or head of security, a penetration tester on the team, a talent acquisition person, and an engineering manager who recently posted a role. Keep a name, role, public LinkedIn link and your own notes. Nothing private about them.</p></div>' +
-        '<div class="toolbar"><input type="search" id="q" placeholder="Search name, company, notes" value="' + esc(ui.contacts.q) + '"><select id="fs"><option value="">Any status</option>' +
-        CONTACT_STATUS.map(function (s) { return "<option" + (ui.contacts.status === s ? " selected" : "") + ">" + s + "</option>"; }).join("") + '</select><span class="count" id="count"></span></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Person</th><th>Company</th><th>Status</th><th>Next follow-up</th><th>Guidance and notes</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>';
-    },
-    after: function () {
-      function fill() {
-        var q = ui.contacts.q.toLowerCase(), st = ui.contacts.status;
-        var list = store.contacts.filter(function (c) {
-          return (!st || c.status === st) && (!q || (c.name + " " + (c.company || "") + " " + (c.notes || "") + " " + (c.guidance || "")).toLowerCase().indexOf(q) !== -1);
-        });
-        $("#count").textContent = list.length + " of " + store.contacts.length;
-        $("#rows").innerHTML = list.length ? list.map(function (c) {
-          var due = c.nextFollowUp && c.nextFollowUp <= todayISO() && c.status !== "Referred me";
-          return "<tr><td><strong>" + esc(c.name) + '</strong><span class="meta">' + esc(c.title || "") + '</span><div class="links">' + link(c.linkedin, "LinkedIn") + "</div></td><td>" + esc(c.company || "") + "</td><td>" + pill(c.status) +
-            (c.lastContact ? '<span class="meta">Last: ' + fmtDate(c.lastContact) + "</span>" : "") + '</td><td class="date' + (due ? " due" : "") + '">' + fmtDate(c.nextFollowUp) + "</td><td>" +
-            (c.guidance ? "<strong>Guidance:</strong> " + esc(c.guidance) + "<br>" : "") + (c.notes ? esc(c.notes) : "") + '</td><td><button class="btn small" data-action="edit-contact" data-id="' + c.id + '" type="button">Edit</button></td></tr>';
-        }).join("") : '<tr><td colspan="6" class="empty">' + (store.contacts.length ? "No contacts match." : "No contacts yet. Add the people you connect with at each company.") + "</td></tr>";
-      }
-      $("#q").oninput = function (e) { ui.contacts.q = e.target.value; fill(); };
-      $("#fs").onchange = function (e) { ui.contacts.status = e.target.value; fill(); };
-      fill();
-    }
-  };
-
-  /* Docs */
-  views.docs = {
-    html: function () {
-      return head("Procedure", "How the job hunt runs from first search to offer, and how to keep this dashboard up to date.") +
-        '<div class="stack">' + (CD.docs || []).map(function (s) {
-          return '<div class="card"><h2>' + esc(s.title) + '</h2><ol class="steps">' + s.steps.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol></div>";
-        }).join("") + "</div>";
-    }
-  };
-
-  /* Sample report */
-  views.report = {
-    html: function () {
-      var f = "assets/sample-report/RahimSec_Sanitised_Pentest_Report.pdf";
-      return head("Sample Report", "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use.",
-          '<a class="btn primary" href="' + f + '" target="_blank" rel="noopener">Open PDF</a> <a class="btn" href="' + f + '" download>Download</a>') +
-        '<div class="stack"><div class="card"><h2>What is inside</h2><ul class="steps">' +
-        "<li>Scope, rules of engagement, tools and testing checklist</li>" +
-        "<li>4 detailed findings (3 Critical, 1 High) with CVSS vector, CWE, OWASP mapping, impact, steps, proof of concept and fixes</li>" +
-        "<li>Positive observations, remediation roadmap and raw scan appendix</li>" +
-        "</ul></div>" +
-        '<div class="card"><h2>Preview</h2><iframe src="' + f + '#view=FitH" title="Sanitised pentest report" style="width:100%;height:80vh;border:1px solid var(--line,#333);background:#fff"></iframe>' +
-        '<p class="muted" style="margin-top:10px">If the preview does not load on your phone, use Open PDF.</p></div></div>';
-    }
-  };
-
-  /* ---------- actions ---------- */
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-action]");
-    if (!b) return;
-    var a = b.dataset.action, id = b.dataset.id, cid = b.dataset.cid;
-    var find = function (list) { return list.filter(function (x) { return x.id === id; })[0]; };
-    if (a === "add-app") openAppForm(null);
-    else if (a === "edit-app") openAppForm(find(store.applications));
-    else if (a === "add-contact") openForm({ title: "Add contact", fields: contactFields(), values: { status: "To connect" }, onSave: function (o) { store.contacts.push(Object.assign({ id: uid() }, o)); } });
-    else if (a === "edit-contact") {
-      var c = find(store.contacts);
-      openForm({ title: "Edit contact", fields: contactFields(), values: c, onSave: function (o) { Object.assign(c, o); }, onDelete: function () { store.contacts = store.contacts.filter(function (x) { return x.id !== c.id; }); } });
-    } else if (a === "add-company") {
-      openForm({ title: "Add company", fields: companyFields(), onSave: function (o) {
-        store.customCompanies.push({ id: "c-" + uid(), name: o.name, group: o.group, location: o.location, fit: o.fit, what: o.what, careersUrl: o.careersUrl, source: "added by you" });
-      } });
-    } else if (a === "edit-company") {
-      var co = allCompanies().filter(function (x) { return x.id === cid; })[0];
-      openForm({
-        title: "Update " + co.name,
-        fields: [
-          { name: "status", label: "Status", type: "select", options: CO_STATUS, def: "Not started" },
-          { name: "last", label: "Last action date", type: "date" },
-          { name: "careersUrl", label: "Careers page link", type: "url", wide: true, ph: "https://" },
-          { name: "notes", label: "Notes", type: "textarea", wide: true }
-        ],
-        values: { status: co.st.status, last: co.st.last, careersUrl: co.st.careersUrl || co.careersUrl, notes: co.st.notes },
-        onSave: function (o) { setCompanyState(cid, o); },
-        onDelete: co.custom ? function () { store.customCompanies = store.customCompanies.filter(function (x) { return x.id !== cid; }); } : null
-      });
-    } else if (a === "track-company") {
-      var tc = allCompanies().filter(function (x) { return x.id === cid; })[0];
-      openAppForm(null, { company: tc.name, companyId: tc.id, jobUrl: tc.jobLink || "", companyUrl: "", source: tc.jobLink ? "Remote job board" : "Company careers page" });
-    }
-  });
-
-  /* ---------- backup, theme ---------- */
-  $("#btn-export").onclick = function () {
-    var blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "career-dashboard-backup-" + todayISO() + ".json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    toast("Backup downloaded. Keep it private.");
-  };
-  $("#btn-import").onclick = function () { $("#file-import").click(); };
-  $("#file-import").onchange = function (e) {
-    var f = e.target.files[0];
-    if (!f) return;
-    var r = new FileReader();
-    r.onload = function () {
-      try {
-        var o = JSON.parse(r.result);
-        if (!o || !Array.isArray(o.applications) || !Array.isArray(o.contacts)) throw new Error("bad file");
-        if (!window.confirm("Replace the data in this browser with this backup?")) return;
-        store = Object.assign(defaults(), o); save(); route();
-      } catch (err) { toast("That file is not a dashboard backup"); }
-    };
-    r.readAsText(f); e.target.value = "";
-  };
-
-  /* Projects: public portfolio of what I built. Data lives in data/projects.js */
-  views.projects = {
-    html: function () {
-      var list = CD.projects || [];
-      var link = function (l) {
-        var ext = l.internal ? "" : ' target="_blank" rel="noopener noreferrer"';
-        return '<a class="btn' + (l.primary ? " primary" : "") + '" href="' + esc(l.url) + '"' + ext + ">" + esc(l.label) + "</a>";
-      };
-      var ul = function (items, cls) {
-        return items.length ? '<ul class="' + (cls || "") + '">' + items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "";
-      };
-      var cards = list.map(function (p) {
-        var imgs = (p.images || []).map(function (im) {
-          return '<figure class="proj-fig"><a href="' + esc(im.src) + '" target="_blank" rel="noopener"><img src="' + esc(im.src) + '" alt="' + esc(im.alt) + '" loading="lazy"></a><figcaption>' + esc(im.cap) + "</figcaption></figure>";
-        }).join("");
-        var ch = (p.challenges || []).map(function (c) {
-          return '<li><strong>' + esc(c.p) + '</strong><span class="muted">How I fixed it: ' + esc(c.f) + "</span></li>";
-        }).join("");
-        var out = '<article class="card proj" id="proj-' + esc(p.id) + '">' +
-          '<div class="proj-top"><div><span class="muted proj-kind">' + esc(p.kind) + '</span><h2>' + esc(p.name) + '</h2></div>' +
-          '<div><span class="pill good">' + esc(p.status) + "</span></div></div>" +
-          '<p class="proj-sum">' + esc(p.summary) + "</p>" +
-          '<div class="proj-tags">' + (p.tags || []).map(function (t) { return '<span class="pill">' + esc(t) + "</span>"; }).join("") + "</div>" +
-          '<div class="proj-links">' + (p.links || []).map(link).join("") + "</div>";
-        if (imgs) out += '<div class="proj-figs">' + imgs + "</div>";
-        out += '<div class="proj-cols"><div><h3>Why I built it</h3><p>' + esc(p.why) + "</p></div>" +
-          '<div><h3>What it does</h3>' + ul(p.what || [], "steps") + "</div></div>";
-        if (ch) out += '<h3>Challenges and how I overcame them</h3><ul class="proj-ch">' + ch + "</ul>";
-        if ((p.results || []).length) out += "<h3>What I tested</h3>" + ul(p.results);
-        if ((p.limits || []).length) out += "<h3>Honest limits and next steps</h3>" + ul(p.limits);
-        if (p.about) out += '<p class="muted proj-about">' + esc(p.about) + "</p>";
-        out += '<p class="muted proj-date">Started ' + fmtDate(p.started) + "</p></article>";
-        return out;
-      }).join("");
-      return head("Projects", "Things I built and published as proof of work. Each one says why I built it, what went wrong and what is still missing.") +
-        '<div class="stack">' + (cards || '<div class="card"><p class="muted">No projects yet.</p></div>') + "</div>";
-    }
-  };
 
   /* ---------- router ---------- */
+  var current = null;
   function route() {
-    var id = (location.hash || "#overview").slice(1);
-    if (!views[id]) id = "overview";
-    currentView = id;
-    $("#app").className = id === "overview" ? "landing" : "";
-    fxStop();
-    $("#app").innerHTML = views[id].html();
-    if (id !== "overview") document.querySelectorAll("#app .card, #app .table-wrap").forEach(function (e) { e.classList.add("reveal"); });
-    if (views[id].after) views[id].after();
-    reveal(); countUp();
-    document.querySelectorAll("#nav a").forEach(function (a) {
-      if (a.dataset.view === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    });
-    document.title = "RahimSec Career Dashboard";
+    var hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (Object.prototype.hasOwnProperty.call(LEGACY, hash)) { location.replace("#" + LEGACY[hash]); return; }
+    var section = "", page = "home", arg = "";
+    if (hash.charAt(0) === "/") {
+      var parts = hash.slice(1).split("/"); page = parts[0]; arg = parts.slice(1).join("/");
+    } else if (SECTIONS.indexOf(hash) !== -1) {
+      section = hash;
+    } else if (hash && hash !== "top") {
+      page = "missing";
+    }
+    if (page === "home" && current === "home") { scrollToSection(section); return; }
+
+    stopFx();
+    var views = { home: home, project: function () { return projectPage(arg); }, labs: labsPage, lab: function () { return labPage(arg); },
+      writeups: writeupsPage, journey: journeyPage, report: reportPage };
+    app.innerHTML = (views[page] || notFound)();
+    current = page;
+    document.body.classList.toggle("is-home", page === "home");
+    var titles = { home: "", project: (byId(CD.projects, arg) || {}).name, labs: "Labs", lab: (byId(CD.labs, arg) || {}).title, writeups: "Write-ups", journey: "Journey", report: "Sample report" };
+    document.title = (titles[page] ? titles[page] + " · " : "") + (P.name || "RahimSec") + " · Penetration Tester";
+    reveal();
+    if (page === "home") { homeAfter(); scrollToSection(section, true); }
+    else {
+      setNav(NAV_FOR[page] || "");
+      window.scrollTo(0, 0);
+      if (page === "labs") wireFilter(document.getElementById("labs-all"), ".lab", "data-platform", 0);
+      if (page === "writeups") wireFilter(document.getElementById("wu-all"), ".wr", "data-platform", 0);
+      app.focus({ preventScroll: true });
+    }
   }
-  window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
+  function scrollToSection(id, instant) {
+    if (!id) { window.scrollTo({ top: 0, behavior: instant || reduce ? "auto" : "smooth" }); return; }
+    var el = document.getElementById(id); if (!el) return;
+    el.querySelectorAll(".reveal").forEach(function (e) { e.classList.add("in"); });
+    el.scrollIntoView({ behavior: instant || reduce ? "auto" : "smooth", block: "start" });
+    setNav(id);
+  }
+
+  window.addEventListener("hashchange", route);
   route();
 })();

@@ -1,52 +1,55 @@
-# Rahimsec Career Dashboard
+# RahimSec Portfolio
 
-A static, no-build dashboard for my whole career: roadmap, skills and certificates, the 90-day log, a job application tracker, a company list, contacts, and the procedure I follow. It doubles as a portfolio page.
+The portfolio of **Md Rahim Rahman (Rahimsec)**, penetration tester: web and API security.
 
-## Public data vs private data
+**Live:** https://onlyrahimsec.github.io/Rahimsec_Career_Dashboard/
 
-| Where | What | Visible to others |
-|---|---|---|
-| `data/*.js` (committed to GitHub) | Profile, certificates, skills, roadmap, daily log, company list, procedure | Yes, if the repo is public |
-| Browser `localStorage` | Applications, contacts, company status, companies you added | No. Only in the browser you used |
+A static site with no build step. Everything you see comes from the files in `data/`.
 
-GitHub Pages on a free plan needs a public repository. So **never commit applications, contacts or backups.** `.gitignore` already excludes `private/`, `career-dashboard-backup-*.json` and `*.private.json`.
+## What is on it
 
-## Structure
+| Section | Where the content lives |
+|---|---|
+| Hero, about, quick facts, number strip | `data/profile.js` (`CD.profile`, `CD.stats`) |
+| Experience timeline | `data/profile.js` (`CD.experience`) |
+| Projects, and a page per project | `data/projects.js` |
+| Work samples (report, case study, guide) | `data/samples.js`, covers in `assets/samples/` |
+| Write-ups | `data/writeups.js` |
+| Labs, and a page per lab with the full procedure | `data/labs.js`, screenshots in `assets/labs/` |
+| TryHackMe numbers | `data/profile.js` (`CD.thm`) |
+| Skills | `data/skills.js` |
+| Certifications, with verify links | `data/profile.js` (`CD.certs`) |
+| 90-day journey and the full log | `data/log.js` |
+| Sanitised sample pentest report | `assets/sample-report/` |
 
-```
-index.html          page shell and navigation
-assets/style.css    light and dark theme
-assets/app.js       views, forms, storage, backup
-assets/sample-report/  sanitised sample pentest report (PDF)
-data/profile.js     name, links, certificates
-data/skills.js      skills by area and status
-data/roadmap.js     phases and goals
-data/log.js         one entry per day
-data/companies.js   seed company list
-data/docs.js        procedure text
-```
+## Pages
+
+| Link | Page |
+|---|---|
+| `#about`, `#projects`, `#labs`, ... | A section of the home page |
+| `#/project/noisediff` | A project page |
+| `#/labs`, `#/lab/<id>` | All labs, one lab |
+| `#/writeups` | All write-ups |
+| `#/journey` | The full 90-day log |
+| `#/report` | The sample report |
+
+Old dashboard links still work: `#report` opens the report, `#log` opens the journey, and the removed job-hunt pages open the home page.
+
+## Common updates
+
+- **New day in the challenge:** add an entry at the end of `data/log.js`.
+- **New lab:** copy an entry in `data/labs.js`, give it a new `id`, fill in `steps` (short) and `procedure` (full). Put screenshots in `assets/labs/`. Set `featured: true` to show it on the home page (keep it to three).
+- **New write-up:** add a line at the top of `data/writeups.js`. If it belongs to a lab, add `lab: "<lab id>"`.
+- **Verify link for a certificate:** set `verify` in `data/profile.js` (`CD.certs`). The Verify row appears by itself.
+- **Resume button:** put the PDF in `assets/resume/` and set `resume` in `data/profile.js`. While it is empty, the button is hidden.
+- **TryHackMe link:** add it to `links` in `data/profile.js`.
 
 ## Run locally
 
-Open `index.html` in a browser. Or run `python3 -m http.server 8000` in this folder and visit `http://localhost:8000`.
-
-## Publish on GitHub Pages
-
-1. Create a public repo, for example `career-dashboard`, and push this folder to the `main` branch.
-2. Repo Settings, Pages, Source: Deploy from a branch, Branch: `main`, folder `/ (root)`, Save.
-3. Your site appears at `https://<username>.github.io/career-dashboard/` after a minute.
-
-## Update routine
-
-- **Daily:** add an entry to `data/log.js`, commit, push. Log applications and contacts in the Tracker and Contacts pages.
-- **Weekly (Sunday):** review follow-ups on the Overview page, update `data/roadmap.js` and `data/skills.js`, then press Export backup and store the file outside the repo.
-- **New certificate or skill:** edit `data/profile.js` or `data/skills.js`.
-
-## Moving to another browser or computer
-
-Export backup in the old browser, then Import backup in the new one. Private data does not sync by itself.
+Run `python3 -m http.server 8000` in this folder and open `http://localhost:8000`.
 
 ## Rules
 
-- No client names, targets, findings or report details anywhere in the repo. One exception: `assets/sample-report/` holds a fully sanitised sample report that the client agreed could be used in my portfolio.
-- Company list entries are leads, not confirmed openings. Check each careers page.
+- Only true claims. Numbers must match LinkedIn and the resume.
+- No client names, targets, findings or report details anywhere in the repo. One exception: `assets/sample-report/` holds a fully sanitised report that the client agreed could be used in my portfolio.
+- Job-hunt material (applications, companies, contacts, notes) does not belong in this public repo. It lives in a separate private repo.

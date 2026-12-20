@@ -1,4 +1,5 @@
-// PUBLIC data. One entry per project. Add a new project by copying an entry and editing it.
+// PUBLIC data. One entry per project. The first one is the big featured card on the home page
+// and every project with a "why" gets its own page (#/project/<id>).
 window.CD = window.CD || {};
 CD.projects = [
   {
@@ -9,6 +10,7 @@ CD.projects = [
     started: "2026-12-08",
     summary: "A noise-aware response differ for BOLA / IDOR testing. It learns which parts of an API response change on their own, hides them, and compares what is left.",
     tags: ["Python", "BOLA / IDOR", "API security", "Retest", "HAR import", "Open source (MIT)"],
+    facts: [{ n: "3", l: "Practice APIs, BOLA confirmed" }, { n: "34", l: "Automated tests" }, { n: "0", l: "Dependencies" }],
     why: "Broken object level authorization is number one in the OWASP API Security Top 10. Testing it means comparing what two users get from the same request, but timestamps, request IDs, CSRF tokens and shuffled lists make almost every response look different, so the real leak gets buried. I wanted a tool that removes the noise first. I did not find a popular noise-learning differ made for pentesters, so I built one. I do not claim it is the first of its kind.",
     what: [
       "Repeats the owner's request several times and learns which fields change by themselves",
@@ -49,32 +51,29 @@ CD.projects = [
     links: [
       { label: "GitHub repo", url: "https://github.com/onlyrahimsec/noisediff", primary: true },
       { label: "Case study (PDF)", url: "https://github.com/onlyrahimsec/noisediff/blob/main/docs/NoiseDiff_Case_Study.pdf" },
-      { label: "Release v0.4.0", url: "https://github.com/onlyrahimsec/noisediff/releases/tag/v0.4.0" },
       { label: "Beginner's guide (PDF)", url: "https://github.com/onlyrahimsec/noisediff/blob/main/docs/NoiseDiff_Beginner_Guide.pdf" },
+      { label: "Release v0.4.0", url: "https://github.com/onlyrahimsec/noisediff/releases/tag/v0.4.0" },
       { label: "Send feedback", url: "https://github.com/onlyrahimsec/noisediff/issues" }
     ]
   },
   {
-    id: "sample-report",
-    name: "Sanitised Pentest Report",
-    kind: "Penetration test report",
-    status: "Published",
-    started: "2026-12-06",
-    summary: "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use.",
-    tags: ["Web app", "API", "Reporting", "CVSS", "OWASP"],
-    why: "A certificate shows what I studied. A report shows how I find, rate and explain real problems, so I turned one of my own reports into a public sample.",
+    id: "web3-scanner",
+    name: "Web3 Smart Contract Vulnerability Scanner",
+    kind: "Personal project",
+    status: "",
+    started: "",
+    summary: "A Dockerized scanner for Ethereum smart contracts. It runs Slither (static analysis) and Mythril (symbolic execution) side by side and detects re-entrancy and access-control flaws, with PDF reports.",
+    tags: ["Python", "Docker", "Slither", "Mythril", "Solidity", "MIT"],
+    why: "",
     what: [
-      "Scope, rules of engagement, tools and testing checklist",
-      "4 detailed findings (3 Critical, 1 High) with CVSS vector, CWE, OWASP mapping, impact, steps, proof of concept and fixes",
-      "Positive observations, remediation roadmap and raw scan appendix"
+      "Runs Slither and Mythril, each in its own Docker container",
+      "Scans a single .sol file or a whole folder",
+      "Detects re-entrancy, access-control issues, unchecked return values and other common flaws",
+      "Shows a High / Medium / Low chart and exports a PDF report"
     ],
-    challenges: [],
-    results: [],
-    limits: [],
-    about: "",
-    images: [],
+    challenges: [], results: [], limits: [], about: "", images: [],
     links: [
-      { label: "Open the report page", url: "#report", primary: true, internal: true }
+      { label: "GitHub repo", url: "https://github.com/onlyrahimsec/Web3-Smart-Contract-Scanner", primary: true }
     ]
   }
 ];
