@@ -1,12 +1,13 @@
 /* RahimSec portfolio. Plain JavaScript, no build step.
-   All content lives in data/*.js. Pages are chosen by the address, with no "#":
-     /                        the home page (its sections scroll in place)
-     /project/<id>/           a project page
-     /labs/, /lab/<id>/       all labs, one lab
-     /writeups/               all write-ups
-     /journey/                the full 90-day log
-     /report/                 the sanitised sample report
-   Each of these has a small index.html in its folder (made by tools/build_pages.py) so a direct
+   All content lives in data/*.js. Addresses, with no "#":
+     /                         the home page
+     /about, /skills, ...      the home page, scrolled to that section
+     /project/<id>             a project page
+     /labs/all, /lab/<id>      all labs, one lab
+     /writeups/all             all write-ups
+     /journey/log              the full 90-day log
+     /report                   the sanitised sample report
+   Each address has a small index.html in its folder (made by tools/build_pages.py) so a direct
    visit works on GitHub Pages; 404.html catches anything new. */
 (function () {
   "use strict";
@@ -18,7 +19,9 @@
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var SECTIONS = ["about", "experience", "projects", "samples", "writeups", "labs", "skills", "certifications", "journey", "contact"];
   // Old dashboard links that people may still have: send them somewhere sensible.
-  var LEGACY = { top: "", overview: "", home: "", log: "/journey", report: "/report", roadmap: "journey", tracker: "", companies: "", contacts: "", docs: "" };
+  // Old "#..." links still work: the dashboard's pages, and this site's earlier "#/..." addresses.
+  var LEGACY = { top: "", overview: "", home: "", log: "/journey/log", report: "/report", roadmap: "/journey", tracker: "", companies: "", contacts: "", docs: "",
+    "/labs": "/labs/all", "/writeups": "/writeups/all", "/journey": "/journey/log", "/report": "/report" };
   var NAV_FOR = { project: "projects", labs: "labs", lab: "labs", writeups: "writeups", journey: "journey", report: "samples" };
 
   /* ---------- helpers ---------- */
@@ -39,6 +42,7 @@
     var u = safeUrl(url);
     return u ? '<a href="' + esc(u) + '"' + (cls ? ' class="' + cls + '"' : "") + ext(u) + ">" + html + "</a>" : "";
   }
+  function dims(im) { return im.w && im.h ? ' width="' + im.w + '" height="' + im.h + '"' : ""; }
   function pill(text, tone) { return '<span class="pill' + (tone ? " " + tone : "") + '">' + esc(text) + "</span>"; }
   function clip(s, n) { s = String(s || ""); if (s.length <= n) return s; var c = s.slice(0, n); return c.slice(0, c.lastIndexOf(" ")) + "…"; }
   function dayNumber() {
@@ -57,7 +61,7 @@
   /* ---------- pieces used on more than one page ---------- */
   function labCard(l) {
     var tone = l.vuln === "BOLA" ? "good" : "";
-    return '<a class="card hover lab reveal" href="/lab/' + esc(l.id) + '/"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
+    return '<a class="card hover lab reveal" href="/lab/' + esc(l.id) + '"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
       (l.level ? pill(l.level) : "") + "</div><h3>" + esc(l.title) + '</h3><div class="tgt">' + esc(l.target) + "</div><ol>" +
       (l.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" +
       '<div class="row"><span>' + esc(l.status) + " &middot; " + esc(shortDate(l.date)) + "</span><b>Full procedure " + ARROW + "</b></div></a>";
@@ -120,7 +124,7 @@
       "<h1>" + esc(P.name || "") + "</h1>" +
       '<div class="role"><span id="typed">' + esc(P.role || "") + '</span><span class="caret"></span></div>' +
       '<p class="lead">' + esc(P.lead || "") + "</p>" +
-      '<div class="btns"><a class="btn primary" href="/#projects" data-sec="projects">See my work ' + ARROW + '</a><a class="btn" href="/report/">Sample pentest report</a><a class="btn" href="/#contact" data-sec="contact">Contact me</a></div>' +
+      '<div class="btns"><a class="btn primary" href="/projects" data-sec="projects">See my work ' + ARROW + '</a><a class="btn" href="/report">Sample pentest report</a><a class="btn" href="/contact" data-sec="contact">Contact me</a></div>' +
       '<div class="hlinks">' + links + "</div></div>" +
       '<div class="term" aria-hidden="true"><div class="tbar"><i></i><i></i><i></i><span>' + esc((P.handle || "rahimsec").toLowerCase()) + '@portfolio:~</span></div><div class="tbody" id="term"></div></div>' +
       "</div></section>";
@@ -147,17 +151,17 @@
     if (proj) {
       var shot = (proj.images || [])[0];
       var plinks = (proj.links || []).slice(0, 3).map(function (l, i) { return a(l.url, esc(l.label) + (i === 0 ? " " + ARROW : ""), "btn small" + (i === 0 ? " primary" : "")); }).join("") +
-        '<a class="btn small" href="/project/' + esc(proj.id) + '/">Project page</a>';
+        '<a class="btn small" href="/project/' + esc(proj.id) + '">Project page</a>';
       h += '<div class="card proj reveal"><div><div class="pills">' + pill(proj.kind + (proj.status ? " · " + proj.status : ""), "good") + (proj.tags || []).slice(0, 1).map(function (t) { return pill(t); }).join("") + pill("MIT") +
         "</div><h3>" + esc(proj.name) + '</h3><p class="sum">' + esc(proj.summary) + "</p>" +
         (proj.facts ? '<div class="facts3">' + proj.facts.map(function (f) { return "<div><b>" + esc(f.n) + "</b><span>" + esc(f.l) + "</span></div>"; }).join("") + "</div>" : "") +
         '<div class="btns">' + plinks + "</div></div>" +
-        (shot ? '<figure class="shot"><img src="' + esc(shot.src) + '" alt="' + esc(shot.alt || "") + '" loading="lazy"><figcaption>' + esc(shot.cap || "") + "</figcaption></figure>" : "") + "</div>";
+        (shot ? '<figure class="shot"><img src="' + esc(shot.src) + '"' + dims(shot) + ' alt="' + esc(shot.alt || "") + '" loading="lazy"><figcaption>' + esc(shot.cap || "") + "</figcaption></figure>" : "") + "</div>";
     }
     (CD.projects || []).slice(1).forEach(function (p) {
       var first = (p.links || [])[0];
       h += '<div class="card small-proj reveal"><div><div class="pills">' + pill(p.kind, "accent") + (p.tags || []).slice(1, 4).map(function (t) { return pill(t); }).join("") +
-        "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.summary) + '</p></div><div class="btns"><a class="btn small" href="/project/' + esc(p.id) + '/">Details</a>' + (first ? a(first.url, esc(first.label) + " " + ARROW, "btn small") : "") + "</div></div>";
+        "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.summary) + '</p></div><div class="btns"><a class="btn small" href="/project/' + esc(p.id) + '">Details</a>' + (first ? a(first.url, esc(first.label) + " " + ARROW, "btn small") : "") + "</div></div>";
     });
     h += "</div></section>";
 
@@ -165,20 +169,20 @@
     h += '<section class="sec" id="samples"><div class="w">' + sh("work samples", "04", "Read my actual work", "Full documents, not summaries. The client report is sanitised and shared with the client's permission.") +
       '<div class="grid c3">' + (CD.samples || []).map(function (s) {
         var href = s.page || s.url;
-        return '<a class="card doc reveal" href="' + esc(safeUrl(href)) + '"' + ext(href) + '><div class="thumb"><img src="' + esc(s.thumb) + '" alt="" loading="lazy"></div><div class="body">' + pill(s.kind, "good") +
+        return '<a class="card doc reveal" href="' + esc(safeUrl(href)) + '"' + ext(href) + '><div class="thumb"><img src="' + esc(s.thumb) + '" width="620" height="877" alt="" loading="lazy"></div><div class="body">' + pill(s.kind, "good") +
           "<h3>" + esc(s.title) + "</h3><p>" + esc(s.desc) + '</p><div class="row"><span>' + esc(s.meta) + "</span><b>Open " + ARROW + "</b></div></div></a>";
       }).join("") + "</div></div></section>";
 
     /* 05 write-ups */
     h += '<section class="sec" id="writeups"><div class="w">' + sh("write-ups", "05", "What I've written", "Step-by-step write-ups of labs I solved. Most are broken access control, the same class of bug NoiseDiff tests for.") +
       '<div class="reveal" id="wu-home">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div>" +
-      (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="/writeups/">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
+      (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="/writeups/all">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 06 labs */
     var rest = labs.length - feat.length;
     h += '<section class="sec" id="labs"><div class="w">' + sh("labs", "06", "Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
       thmStrip() + '<div class="grid c3">' + feat.map(labCard).join("") + "</div>" +
-      (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="/labs/">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
+      (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="/labs/all">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 07 skills */
     h += '<section class="sec" id="skills"><div class="w">' + sh("skills", "07", "Toolkit", "Green is proven by client work or a certificate. Blue is used in labs and projects. Amber is what I'm learning now. Grey is planned.") +
@@ -201,7 +205,7 @@
     /* 09 journey */
     h += '<section class="sec" id="journey"><div class="w">' + sh("journey", "09", "Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
       '<div class="jr"><div class="card prog reveal"><b>Day ' + day + "<small>/90</small></b>" + '<div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div>' +
-      "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="/journey/">Open the full log ' + ARROW + "</a></div>" +
+      "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="/journey/log">Open the full log ' + ARROW + "</a></div>" +
       '<div class="card reveal">' + log.slice(0, 3).map(function (e) {
         return '<div class="ent"><div class="d">Day ' + e.day + "<small>" + esc(shortDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><p>" + esc(clip((e.did || [])[0], 190)) + "</p></div></div>";
       }).join("") + "</div></div></div></section>";
@@ -234,12 +238,12 @@
     var p = byId(CD.projects, id);
     if (!p) return notFound();
     var right = '<div class="btns">' + (p.links || []).slice(0, 1).map(function (l) { return a(l.url, esc(l.label) + " " + ARROW, "btn primary"); }).join("") + "</div>";
-    var h = '<div class="w page">' + crumb([["Projects", "/#projects"], [p.name]]) +
+    var h = '<div class="w page">' + crumb([["Projects", "/projects"], [p.name]]) +
       pageHead(esc(p.kind.toLowerCase()), esc(p.name), esc(p.summary), right) + '<div class="detail"><div>';
     if (p.why) h += '<div class="block reveal"><h2>Why I built it</h2><p>' + esc(p.why) + "</p></div>";
     if ((p.what || []).length) h += '<div class="block reveal"><h2>What it does</h2><ul class="bullets">' + p.what.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     if ((p.images || []).length) h += '<div class="block reveal"><h2>Screenshots</h2><div class="figs' + (p.images.length > 1 ? " two" : "") + '">' + p.images.map(function (im) {
-      return '<figure class="shot"><img src="' + esc(im.src) + '" alt="' + esc(im.alt || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
+      return '<figure class="shot"><img src="' + esc(im.src) + '"' + dims(im) + ' alt="' + esc(im.alt || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
     }).join("") + "</div></div>";
     if ((p.challenges || []).length) h += '<div class="block reveal"><h2>Challenges, and how I solved them</h2><ul class="pc">' + p.challenges.map(function (c) {
       return "<li><strong>" + esc(c.p) + "</strong><span>" + esc(c.f) + "</span></li>";
@@ -269,19 +273,19 @@
     var labs = CD.labs || [], l = byId(labs, id);
     if (!l) return notFound();
     var i = labs.indexOf(l), prev = labs[i - 1], next = labs[i + 1];
-    var h = '<div class="w page">' + crumb([["Labs", "/labs/"], [l.title]]) +
+    var h = '<div class="w page">' + crumb([["Labs", "/labs/all"], [l.title]]) +
       pageHead(esc(l.platform.toLowerCase()), esc(l.title), esc(l.summary), "") + '<div class="detail"><div>' +
       '<div class="block reveal"><h2>Target</h2><div class="tgt" style="font-size:15px;margin:0">' + esc(l.target) + "</div></div>" +
       '<div class="block reveal"><h2>Procedure</h2><ol class="steps">' + (l.procedure || []).map(function (s) {
         return "<li><div><h3>" + esc(s.h) + "</h3><p>" + esc(s.p) + "</p></div></li>";
       }).join("") + "</ol></div>";
     if ((l.images || []).length) h += '<div class="block reveal"><h2>Evidence</h2><div class="figs">' + l.images.map(function (im) {
-      return '<figure class="shot"><img src="' + esc(im.src) + '" alt="' + esc(im.cap || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
+      return '<figure class="shot"><img src="' + esc(im.src) + '"' + dims(im) + ' alt="' + esc(im.cap || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
     }).join("") + "</div></div>";
     h += '<div class="block reveal">' + (l.rootCause ? '<div class="callout"><h3>Root cause</h3><p>' + esc(l.rootCause) + "</p></div>" : "") +
       (l.fix ? '<div class="callout"><h3>Fix</h3><p>' + esc(l.fix) + "</p></div>" : "") + "</div>" +
-      '<div class="btns reveal">' + (prev ? '<a class="btn small" href="/lab/' + esc(prev.id) + '/">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
-      (next ? '<a class="btn small" href="/lab/' + esc(next.id) + '/">' + esc(clip(next.title, 40)) + " " + ARROW + "</a>" : "") + "</div>";
+      '<div class="btns reveal">' + (prev ? '<a class="btn small" href="/lab/' + esc(prev.id) + '">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
+      (next ? '<a class="btn small" href="/lab/' + esc(next.id) + '">' + esc(clip(next.title, 40)) + " " + ARROW + "</a>" : "") + "</div>";
     h += '</div><aside class="side"><div class="card"><h3>Lab details</h3>' +
       '<div class="kv"><span>Platform</span><b>' + esc(l.platform) + '</b></div><div class="kv"><span>Bug class</span><b>' + esc(l.vuln) + "</b></div>" +
       (l.level ? '<div class="kv"><span>Level</span><b>' + esc(l.level) + "</b></div>" : "") +
@@ -315,7 +319,7 @@
   function reportPage() {
     var s = (CD.samples || [])[0] || {};
     var f = "/assets/sample-report/RahimSec_Sanitised_Pentest_Report.pdf";
-    return '<div class="w page">' + crumb([["Work samples", "/#samples"], ["Sample report"]]) +
+    return '<div class="w page">' + crumb([["Work samples", "/samples"], ["Sample report"]]) +
       pageHead("sample report", esc(s.title || "Sample report"), "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use. " + esc(s.desc || ""),
         '<div class="btns"><a class="btn primary" href="' + f + '" target="_blank" rel="noopener">Open PDF ' + ARROW + '</a><a class="btn" href="' + f + '" download>Download</a></div>') +
       '<iframe class="report-frame reveal" src="' + f + '#view=FitH" title="Sanitised penetration test report"></iframe></div>';
@@ -384,41 +388,48 @@
 
   /* ---------- router ---------- */
   var current = null;
-  var PAGES = ["project", "labs", "lab", "writeups", "journey", "report"];
-  // Old "#..." links (the dashboard, and this site before clean addresses) still work.
-  function fromHash(h) {
-    if (h.charAt(0) === "/") return h.replace(/\/?$/, "/");
-    if (Object.prototype.hasOwnProperty.call(LEGACY, h)) return LEGACY[h] ? (LEGACY[h].charAt(0) === "/" ? LEGACY[h] + "/" : "/#" + LEGACY[h]) : "/";
-    return "/#" + h;
-  }
-  function parse() {
-    var parts = location.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
-    if (!parts.length || parts[0] === "index.html") return { page: "home", arg: "" };
-    if (PAGES.indexOf(parts[0]) !== -1) return { page: parts[0], arg: decodeURIComponent(parts.slice(1).join("/")) };
-    return { page: "missing", arg: "" };
-  }
-  function route() {
-    var section = "";
-    var hash = decodeURIComponent(location.hash.replace(/^#/, ""));
-    if (hash) {
-      var to = fromHash(hash), at = to.indexOf("#");
-      section = at === -1 ? "" : to.slice(at + 1);
-      if (SECTIONS.indexOf(section) === -1) section = "";
-      // show the clean address; a section is scrolled to below
-      history.replaceState(null, "", at === -1 ? to : to.slice(0, at));
+  // "/labs/all" style pages: first part of the address, and the word that must follow it (or "" for an id)
+  var PAGES = { labs: "all", writeups: "all", journey: "log", lab: "", project: "", report: null };
+  var PAGE_NAME = { labs: "labs", writeups: "writeups", journey: "journey", lab: "lab", project: "project", report: "report" };
+  function parse(path) {
+    var parts = path.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+    if (!parts.length || parts[0] === "index.html") return { page: "home", section: "" };
+    var head = parts[0], rest = parts.slice(1);
+    if (Object.prototype.hasOwnProperty.call(PAGES, head)) {
+      var want = PAGES[head];
+      if (want === null && !rest.length) return { page: PAGE_NAME[head] };
+      if (want && rest.length === 1 && rest[0] === want) return { page: PAGE_NAME[head] };
+      if (want === "" && rest.length) return { page: PAGE_NAME[head], arg: decodeURIComponent(rest.join("/")) };
     }
-    var r = parse(), page = r.page, arg = r.arg;
-    if (page === "home" && current === "home") { scrollToSection(section); return; }
+    if (SECTIONS.indexOf(head) !== -1 && !rest.length) return { page: "home", section: head };
+    return { page: "missing" };
+  }
+  function isAppPath(path) { return parse(path).page !== "missing" || path === "/"; }
+  function clean(path) { return path.length > 1 ? path.replace(/\/+$/, "") : path; }
+  function route() {
+    // old "#..." links: turn them into the address they stand for
+    var hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+    var path = location.pathname;
+    if (hash) {
+      if (Object.prototype.hasOwnProperty.call(LEGACY, hash)) path = LEGACY[hash] || "/";
+      else if (hash.charAt(0) === "/") path = hash;
+      else if (SECTIONS.indexOf(hash) !== -1) path = "/" + hash;
+    }
+    path = clean(path);
+    if (path !== location.pathname || location.hash) history.replaceState(null, "", path);
+
+    var r = parse(path), page = r.page, arg = r.arg || "";
+    if (page === "home" && current === "home") { scrollToSection(r.section); return; }
 
     stopFx();
     var views = { home: home, project: function () { return projectPage(arg); }, labs: labsPage, lab: function () { return labPage(arg); },
       writeups: writeupsPage, journey: journeyPage, report: reportPage };
     app.innerHTML = (views[page] || notFound)();
     current = page;
-    var titles = { home: "", project: (byId(CD.projects, arg) || {}).name, labs: "Labs", lab: (byId(CD.labs, arg) || {}).title, writeups: "Write-ups", journey: "Journey", report: "Sample report", missing: "Not found" };
+    var titles = { project: (byId(CD.projects, arg) || {}).name, labs: "Labs", lab: (byId(CD.labs, arg) || {}).title, writeups: "Write-ups", journey: "Journey", report: "Sample report", missing: "Not found" };
     document.title = (titles[page] ? titles[page] + " · " : "") + (P.name || "RahimSec") + " · Penetration Tester";
     reveal();
-    if (page === "home") { homeAfter(); scrollToSection(section, true); }
+    if (page === "home") { homeAfter(); scrollToSection(r.section, true); }
     else {
       setNav(NAV_FOR[page] || "");
       window.scrollTo(0, 0);
@@ -427,6 +438,8 @@
       app.focus({ preventScroll: true });
     }
   }
+  var userMoved = false;
+  ["wheel", "touchstart", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { userMoved = true; }, { passive: true }); });
   function scrollToSection(id, instant) {
     var how = instant || reduce ? "auto" : "smooth";
     if (!id || id === "top") { window.scrollTo({ top: 0, behavior: how }); return; }
@@ -434,6 +447,14 @@
     el.querySelectorAll(".reveal").forEach(function (e) { e.classList.add("in"); });
     el.scrollIntoView({ behavior: how, block: "start" });
     setNav(id);
+    if (instant) {
+      // fonts and images can still move things a little after the first paint: line up again, unless the visitor has scrolled
+      userMoved = false;
+      var again = function () { if (!userMoved && document.getElementById(id) === el) el.scrollIntoView({ block: "start" }); };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+      window.addEventListener("load", again, { once: true });
+      later(again, 400);
+    }
   }
 
   /* Links inside the site change the page without reloading, and never add "#" to the address. */
@@ -443,19 +464,15 @@
     if (link.hasAttribute("data-skip")) { e.preventDefault(); app.focus(); return; }
     if (link.target === "_blank" || link.hasAttribute("download")) return;
     var url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || /\.(pdf|png|jpe?g|zip)$/i.test(url.pathname)) return;
-    var sec = url.hash.replace(/^#/, "");
-    var isHome = url.pathname === "/" || url.pathname === "/index.html";
-    if (!isHome && PAGES.indexOf(url.pathname.split("/")[1]) === -1) return;
+    if (url.origin !== location.origin) return;
+    var path = clean(url.pathname);
+    if (!isAppPath(path)) return;
     e.preventDefault();
-    if (isHome) {
-      if (location.pathname !== "/" || location.hash) history.pushState(null, "", "/");
-      if (current === "home") scrollToSection(sec); else { route(); scrollToSection(sec, true); }
-    } else {
-      if (url.pathname !== location.pathname) history.pushState(null, "", url.pathname);
-      route();
-    }
+    if (path !== location.pathname) history.pushState(null, "", path);
+    else if (current === "home") { scrollToSection(parse(path).section); return; }
+    route();
   });
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("popstate", route);
   window.addEventListener("hashchange", route);
   route();

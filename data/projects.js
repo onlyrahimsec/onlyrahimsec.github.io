@@ -1,5 +1,5 @@
 // PUBLIC data. One entry per project. The first one is the big featured card on the home page
-// and every project with a "why" gets its own page (/project/<id>/).
+// and every project with a "why" gets its own page (/project/<id>).
 window.CD = window.CD || {};
 CD.projects = [
   {
@@ -45,8 +45,8 @@ CD.projects = [
     ],
     about: "The idea, the requirements, the safety rules and the testing are mine. The code was written with AI assistance, which is why it comes with automated tests. Authorized testing only.",
     images: [
-      { src: "assets/projects/noisediff-finding.png", alt: "NoiseDiff finding a broken access control bug on a practice API", cap: "A finding on a practice API. Credentials are hidden." },
-      { src: "assets/projects/noisediff-retest.png", alt: "NoiseDiff retest result: 1 fixed, 2 still safe", cap: "The retest after the fix: 1 fixed, 2 still safe." }
+      { src: "assets/projects/noisediff-finding.png", w: 740, h: 518, alt: "NoiseDiff finding a broken access control bug on a practice API", cap: "A finding on a practice API. Credentials are hidden." },
+      { src: "assets/projects/noisediff-retest.png", w: 650, h: 563, alt: "NoiseDiff retest result: 1 fixed, 2 still safe", cap: "The retest after the fix: 1 fixed, 2 still safe." }
     ],
     links: [
       { label: "GitHub repo", url: "https://github.com/onlyrahimsec/noisediff", primary: true },

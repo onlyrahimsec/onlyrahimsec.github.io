@@ -28,16 +28,17 @@ Clean addresses, no `#`:
 
 | Address | Page |
 |---|---|
-| `/` | Home. The menu scrolls to its sections in place |
-| `/project/noisediff/` | A project page |
-| `/labs/`, `/lab/<id>/` | All labs, one lab |
-| `/writeups/` | All write-ups |
-| `/journey/` | The full 90-day log |
-| `/report/` | The sample report |
+| `/` | Home |
+| `/about`, `/projects`, `/skills`, ... | Home, scrolled to that section (the menu uses these) |
+| `/project/noisediff` | A project page |
+| `/labs/all`, `/lab/<id>` | All labs, one lab |
+| `/writeups/all` | All write-ups |
+| `/journey/log` | The full 90-day log |
+| `/report` | The sample report |
 
 Each address has a small `index.html` in its folder so a direct visit works on GitHub Pages and shows the right title in link previews. `tools/build_pages.py` makes them. Run `python tools/build_pages.py` after adding or renaming a lab or project, or after editing `index.html`. Until then a new page still opens through `404.html`.
 
-Old links still work: `Rahimsec_Career_Dashboard/` sends the old dashboard address here, and old `#report`, `#log`, `#/labs` style links open the right page.
+Old links still work: `Rahimsec_Career_Dashboard/` sends the old dashboard address here, and old `#report`, `#log`, `#skills`, `#/labs` style links open the right page.
 
 ## Common updates
 

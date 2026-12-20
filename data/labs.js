@@ -67,9 +67,9 @@ CD.labs = [
     fix: "Return a book's private fields only to its owner, as VAmPI's secure mode does (it answers 404 to other users).",
     tools: ["Docker", "Chrome DevTools (HAR)", "NoiseDiff"],
     images: [
-      { src: "assets/labs/vampi-har-import.png", cap: "The HAR capture imported into NoiseDiff: 18 requests across 3 endpoints, one flagged likely BOLA." },
-      { src: "assets/projects/noisediff-finding.png", cap: "The finding: Bob's request returned Alice's $.owner and $.secret. Credentials are hidden." },
-      { src: "assets/projects/noisediff-retest.png", cap: "The retest after secure mode: 1 fixed, 2 still safe." }
+      { src: "assets/labs/vampi-har-import.png", w: 1221, h: 1400, cap: "The HAR capture imported into NoiseDiff: 18 requests across 3 endpoints, one flagged likely BOLA." },
+      { src: "assets/projects/noisediff-finding.png", w: 740, h: 518, cap: "The finding: Bob's request returned Alice's $.owner and $.secret. Credentials are hidden." },
+      { src: "assets/projects/noisediff-retest.png", w: 650, h: 563, cap: "The retest after secure mode: 1 fixed, 2 still safe." }
     ],
     links: [{ label: "NoiseDiff on GitHub", url: "https://github.com/onlyrahimsec/noisediff" },
             { label: "Case study (PDF)", url: "https://github.com/onlyrahimsec/noisediff/blob/main/docs/NoiseDiff_Case_Study.pdf" }]
