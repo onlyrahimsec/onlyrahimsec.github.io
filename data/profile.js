@@ -13,7 +13,7 @@ CD.profile = {
   lead: "I test web applications and APIs: finding the weaknesses before attackers do, then helping development teams fix them properly. Most of my work is broken access control: the bugs where one user can read another user's data.",
   // Put a PDF in assets/resume/ and set its path here, e.g. "assets/resume/Md_Rahim_Rahman_Resume.pdf".
   // While this is empty, every Resume button is hidden.
-  resume: "",
+  resume: "assets/resume/Md_Rahim_Rahman_Resume.pdf",
   startDate: "2026-11-22",   // Day 1 of the 90-day Career Crackerz challenge
   challenge: "Career Crackerz (Programming Hero)",
   links: [
