@@ -19,9 +19,8 @@ CD.profile = {
   links: [
     { label: "LinkedIn", url: "https://linkedin.com/in/rahimsec" },
     { label: "GitHub", url: "https://github.com/onlyrahimsec" },
-    { label: "Medium", url: "https://medium.com/@rahimsec0" }
-    // Add TryHackMe here once you have the public profile link:
-    // { label: "TryHackMe", url: "https://tryhackme.com/p/YOUR_USERNAME" }
+    { label: "Medium", url: "https://medium.com/@rahimsec0" },
+    { label: "TryHackMe", url: "https://tryhackme.com/p/rahimsec" }
   ],
   about: [
     "I've completed <b>25+ penetration tests</b> on web applications, APIs and SaaS products, and reported <b>7+ vulnerabilities</b> to development teams, each with reproduction steps, a risk rating and a fix, then retested to confirm the fix worked.",
@@ -43,7 +42,7 @@ CD.stats = [
   { n: "25+", l: "Penetration tests" },
   { n: "7+", l: "Findings reported & retested" },
   { n: "Top 1%", l: "TryHackMe global" },
-  { n: "10+", l: "Certifications" },
+  { n: "13", l: "Certifications" },
   { n: "5.0", l: "Upwork client rating" }
 ];
 
@@ -64,18 +63,35 @@ CD.experience = [
     points: ["Hands-on offensive security training: recon, enumeration, vulnerability identification, exploitation and validation in authorized labs"] }
 ];
 
-// verify: the official verification link. Leave "" until you have it; the card then shows no Verify row.
+// id: the credential ID shown on the card. verify: the official verification link.
+// Leave either one "" if there is none; its row is then hidden.
 CD.certs = [
-  { name: "Certified Ethical Hacker (Master)", issuer: "EC-Council", date: "Oct 2026", verify: "" },
-  { name: "AWS Certified Solutions Architect – Associate", issuer: "Amazon Web Services", date: "Nov 2026", verify: "" },
-  { name: "AWS Certified Cloud Practitioner", issuer: "Amazon Web Services", date: "Nov 2026", verify: "" },
-  { name: "Certified Cybersecurity Technician (CCT)", issuer: "EC-Council", date: "Apr 2026", verify: "" },
-  { name: "Certified Ethical Hacker (CEH)", issuer: "EC-Council", date: "Apr 2026", verify: "" },
-  { name: "ISO/IEC 27001:2022 Lead Auditor", issuer: "", date: "", verify: "" },
-  { name: "Certified Red Team Operations Management (CRTOM)", issuer: "", date: "", verify: "" },
-  { name: "Microsoft Cybersecurity Analyst", issuer: "Microsoft", date: "Mar 2025", verify: "" },
-  { name: "Google Cybersecurity Certificate", issuer: "Google", date: "Jan 2025", verify: "" },
-  { name: "TryHackMe: SOC Level 1 and Jr Penetration Tester", issuer: "TryHackMe", date: "", verify: "" }
+  { name: "Certified Ethical Hacker (Master)", issuer: "EC-Council", date: "Oct 2026", id: "ECC8423165097",
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=OdQFCd1Ch0rb2jBHx/RxZer2JWYPNLdJQi7/v2prSAQ=" },
+  { name: "AWS Certified Solutions Architect – Associate", issuer: "Amazon Web Services", date: "Nov 2026", id: "f65d7cfa8553402880e12d04a767bdc6",
+    verify: "https://cp.certmetrics.com/amazon/en/public/verify/credential/f65d7cfa8553402880e12d04a767bdc6" },
+  { name: "AWS Certified Cloud Practitioner", issuer: "Amazon Web Services", date: "Nov 2026", id: "e61f774781da4fd88ed878b2200d4d63",
+    verify: "https://cp.certmetrics.com/amazon/en/public/verify/credential/e61f774781da4fd88ed878b2200d4d63" },
+  { name: "Certified Ethical Hacker (Practical)", issuer: "EC-Council", date: "Oct 2026", id: "ECC8026193754",
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=y30nBxCOnEjkBCGT6t0lPBLJsmdw2r1AI7Cd4/IrHLw=" },
+  { name: "Certified Ethical Hacker (CEH)", issuer: "EC-Council", date: "Apr 2026", id: "ECC5710986423",
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=8Je/sQkHHkx4535G6XpM8O2EJjqBt5i2+jaT5iP9zV4=" },
+  { name: "Certified Cybersecurity Technician (CCT)", issuer: "EC-Council", date: "Apr 2026", id: "ECC8231047569",
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=hKz236OdcBjSwo6EcRzl42b6PDcm5FfryQTglggWntI=" },
+  { name: "ISO/IEC 27001:2022 Lead Auditor", issuer: "Mastermind", date: "Jul 2025", id: "kjrehrdubu",
+    verify: "https://learn.mastermindassurance.com/certificates/kjrehrdubu" },
+  { name: "Certified Red Team Operations Management (CRTOM)", issuer: "Red Team Leaders", date: "Dec 2025", id: "ad7e05f4bad5cc14",
+    verify: "https://courses.redteamleaders.com/exam-completion/ad7e05f4bad5cc14" },
+  { name: "Microsoft Cybersecurity Analyst", issuer: "Microsoft", date: "Mar 2025", id: "J03MKQ6SPV7H",
+    verify: "https://www.coursera.org/account/accomplishments/specialization/J03MKQ6SPV7H" },
+  { name: "Google Cybersecurity Certificate", issuer: "Google", date: "Jan 2025", id: "Z2E2H8NPOYMP",
+    verify: "https://www.coursera.org/account/accomplishments/specialization/Z2E2H8NPOYMP" },
+  { name: "TryHackMe: Jr Penetration Tester", issuer: "TryHackMe", date: "Apr 2026", id: "THM-TZR17CLOPN",
+    verify: "https://tryhackme.com/certificate/THM-TZR17CLOPN" },
+  { name: "TryHackMe: SOC Level 1", issuer: "TryHackMe", date: "Feb 2026", id: "THM-CZBOW9AJ9H",
+    verify: "https://tryhackme.com/certificate/THM-CZBOW9AJ9H" },
+  { name: "CCNA: Introduction to Networks", issuer: "Cisco", date: "Sep 2025", id: "",
+    verify: "https://www.credly.com/badges/394038b6-0b66-479c-b0c2-5a1f46f715d8/linked_in_profile" }
 ];
 
 // TryHackMe numbers shown on the Labs section. Update "asOf" when you change them.
