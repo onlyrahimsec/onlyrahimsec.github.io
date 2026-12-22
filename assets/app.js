@@ -195,10 +195,12 @@
       }).join("") + "</div></div></section>";
 
     /* 08 certifications */
-    h += '<section class="sec" id="certifications"><div class="w">' + sh("certifications", "08", "Credentials", "Industry certifications, with a link to check each one where the issuer offers it.") +
+    h += '<section class="sec" id="certifications"><div class="w">' + sh("certifications", "08", "Credentials", "Every certification links to the issuer\'s own verification page, with its credential ID, so you can check it in one click.") +
       '<div class="grid c5">' + (CD.certs || []).map(function (c) {
         return '<div class="card cert reveal"><div class="seal">' + SHIELD + "</div><h3>" + esc(c.name) + '</h3><div class="kvs">' +
-          '<div class="kv"><span>Issuer</span><b>' + esc(c.issuer || "—") + '</b></div><div class="kv"><span>Date</span><b>' + esc(c.date || "—") + "</b></div>" +
+          '<div class="kv"><span>Issuer</span><b>' + esc(c.issuer || "—") + "</b></div>" +
+          (c.date ? '<div class="kv"><span>Date</span><b>' + esc(c.date) + "</b></div>" : "") +
+          (c.id ? '<div class="kv cid"><span>Credential ID</span><b>' + esc(c.id) + "</b></div>" : "") +
           (c.verify ? '<div class="kv"><span>Verify</span><b>' + a(c.verify, "Check &nearr;") + "</b></div>" : "") + "</div></div>";
       }).join("") + "</div></div></section>";
 
@@ -227,7 +229,7 @@
     runTerminal([
       ["p", "whoami"], ["o", esc((P.handle || "").toLowerCase()) + " &mdash; " + esc((P.role || "").toLowerCase()) + ", " + esc(P.location || "")],
       ["p", "cat focus.txt"], ["o", "web apps &nbsp;&middot;&nbsp; APIs &nbsp;&middot;&nbsp; broken access control &nbsp;&middot;&nbsp; AWS"],
-      ["p", "ls ./built"], ["o", "noisediff/ &nbsp; web3-scanner/"],
+      ["p", "ls ./built"], ["o", "noisediff/ &nbsp; soltriage/"],
       ["p", "status"], ['o', '<span class="g">available</span> &mdash; remote, hybrid or on-site']
     ]);
     watchSections();
@@ -390,6 +392,7 @@
   var current = null;
   // "/labs/all" style pages: first part of the address, and the word that must follow it (or "" for an id)
   var PAGES = { labs: "all", writeups: "all", journey: "log", lab: "", project: "", report: null };
+  var PROJECT_ALIASES = { "web3-scanner": "soltriage" };
   var PAGE_NAME = { labs: "labs", writeups: "writeups", journey: "journey", lab: "lab", project: "project", report: "report" };
   function parse(path) {
     var parts = path.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
@@ -419,6 +422,10 @@
     if (path !== location.pathname || location.hash) history.replaceState(null, "", path);
 
     var r = parse(path), page = r.page, arg = r.arg || "";
+    if (page === "project" && Object.prototype.hasOwnProperty.call(PROJECT_ALIASES, arg)) {  // renamed projects keep their old links
+      arg = PROJECT_ALIASES[arg];
+      history.replaceState(null, "", "/project/" + arg);
+    }
     if (page === "home" && current === "home") { scrollToSection(r.section); return; }
 
     stopFx();

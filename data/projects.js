@@ -57,23 +57,52 @@ CD.projects = [
     ]
   },
   {
-    id: "web3-scanner",
-    name: "Web3 Smart Contract Vulnerability Scanner",
-    kind: "Personal project",
-    status: "",
-    started: "",
-    summary: "A Dockerized scanner for Ethereum smart contracts. It runs Slither (static analysis) and Mythril (symbolic execution) side by side and detects re-entrancy and access-control flaws, with PDF reports.",
-    tags: ["Python", "Docker", "Slither", "Mythril", "Solidity", "MIT"],
-    why: "",
+    id: "soltriage",
+    name: "SolTriage",
+    kind: "Open-source security tool",
+    status: "v1.0.0",
+    started: "2026-12-21",
+    summary: "Slither + Mythril, one triaged report. It runs both smart-contract analysers with the right compiler for every file, merges what they find, ranks the findings both engines agree on first, and never calls a file clean when an engine did not finish.",
+    tags: ["Python", "Web3 / Solidity", "Slither + Mythril", "SARIF", "Docker", "Open source (MIT)"],
+    facts: [{ n: "132/207", l: "SmartBugs bugs caught" }, { n: "62", l: "Automated tests" }, { n: "0", l: "Dependencies" }],
+    why: "A first automated pass on a smart contract means running Slither (static analysis) and Mythril (symbolic execution). Each prints its own noisy list, the same bug shows up several times, and when a tool fails, an empty list reads as safe. My own first version of this tool (April 2026) did exactly that: when I audited it in December, it had reported a contract that does not even compile as \"No Vulnerabilities Detected\". So I rebuilt it around one rule: never call a file clean unless every engine finished on it.",
     what: [
-      "Runs Slither and Mythril, each in its own Docker container",
-      "Scans a single .sol file or a whole folder",
-      "Detects re-entrancy, access-control issues, unchecked return values and other common flaws",
-      "Shows a High / Medium / Low chart and exports a PDF report"
+      "Picks the newest official solc release that satisfies each file's pragma and its imports, downloads it once and checks its SHA-256",
+      "Runs Slither and Mythril locally or in Docker (no network, compilers read-only), with hard time limits",
+      "Merges alerts with the same root cause in the same function and marks findings both engines report as confirmed, ranked first",
+      "Shows every engine's status for every file: ok, failed (with the compiler's message), timeout or unavailable",
+      "Writes a branded HTML report, PDF, JSON, SARIF for GitHub code scanning and Markdown, and has a local web page like NoiseDiff"
     ],
-    challenges: [], results: [], limits: [], about: "", images: [],
+    challenges: [
+      { p: "My first version reported failed scans as \"No Vulnerabilities Detected\", including a file that does not compile", f: "Every engine run now ends in one explicit status. Any failure makes the scan incomplete in every report and in the exit code, and tests check it." },
+      { p: "One compiler for every file made old contracts (pragma ^0.5.0) fail, and the failure was hidden", f: "A pragma resolver picks the right official release per file; downloads are SHA-256 checked and shared by both engines." },
+      { p: "Slither writes no JSON at all on a compile error, and prints nothing when told to write JSON to the screen", f: "SolTriage writes Slither's JSON to a file, reads the compiler message from the error output, and treats missing output as a failure." },
+      { p: "The engines disagree on where a bug is: Slither names a whole function, Mythril one line, sometimes inside compiler-generated code", f: "A small source index maps every line to its function, so alerts with the same root cause in the same function merge into one finding." },
+      { p: "Stopping a stuck `docker run` command leaves its container running", f: "Every container gets a unique name and is killed by name on timeout or Ctrl+C; a stand-in Docker CLI in the tests checks it without a Docker daemon." }
+    ],
+    results: [
+      "SmartBugs Curated (143 labelled vulnerable contracts, 60 s Mythril budget per file): the two engines together caught 132 of 207 labelled vulnerabilities (64%), against 113 for Slither alone and 91 for Mythril alone",
+      "Findings confirmed by both engines pointed at a labelled vulnerability 69% of the time, against 8% for single-engine findings, so confirmed findings are ranked first",
+      "2637 raw engine alerts became 1961 findings after removing duplicates and merging alerts with the same root cause",
+      "My old test contracts: a file the first version called clean now shows a high finding (anyone can drain the Ether), and the file that does not compile is reported as failed",
+      "62 automated tests on Python 3.9 and 3.12, plus a CI job that runs the real engines on the examples"
+    ],
+    limits: [
+      "It suggests, a person confirms. Slither and Mythril miss business-logic, economic and oracle-manipulation flaws and report false positives",
+      "Files are compiled one by one with remappings; projects that need a full Foundry or Hardhat build are next on the list",
+      "Mythril's results depend on its time budget; a bigger budget finds more"
+    ],
+    about: "The idea, the requirements, the safety rules and the testing are mine. The code was written with AI assistance, which is why it comes with automated tests and a public benchmark. Authorized testing only.",
+    images: [
+      { src: "assets/projects/soltriage-report.png", w: 1180, h: 1227, alt: "SolTriage report summary with findings ranked by severity", cap: "The report for the example contracts: findings ranked by severity, then by whether both engines agree." },
+      { src: "assets/projects/soltriage-finding.png", w: 1180, h: 684, alt: "One SolTriage finding confirmed by Slither and Mythril", cap: "One finding, two engines: Slither's suicidal detector and Mythril's SWC-106 merged and confirmed." }
+    ],
     links: [
-      { label: "GitHub repo", url: "https://github.com/onlyrahimsec/Web3-Smart-Contract-Scanner", primary: true }
+      { label: "GitHub repo", url: "https://github.com/onlyrahimsec/soltriage", primary: true },
+      { label: "Beginner's guide (PDF)", url: "https://github.com/onlyrahimsec/soltriage/blob/main/docs/SolTriage_Beginner_Guide.pdf" },
+      { label: "Sample report (PDF)", url: "https://github.com/onlyrahimsec/soltriage/blob/main/docs/SolTriage_Sample_Report.pdf" },
+      { label: "Benchmark results", url: "https://github.com/onlyrahimsec/soltriage/blob/main/benchmarks/RESULTS.md" },
+      { label: "Send feedback", url: "https://github.com/onlyrahimsec/soltriage/issues" }
     ]
   }
 ];

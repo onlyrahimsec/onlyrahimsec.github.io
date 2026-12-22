@@ -22,9 +22,9 @@ def entries(path, title_key):
     return out
 
 
-def page(path, title, desc):
+def page(path, title, desc, canonical=None):
     full = title + " · Md Rahim Rahman · Penetration Tester"
-    url = SITE + "/" + path.rstrip("/")
+    url = SITE + "/" + (canonical or path).rstrip("/")
     t, d = html.escape(full, quote=True), html.escape(desc, quote=True)
     s = shell
     s = re.sub(r"<title>.*?</title>", "<title>" + t + "</title>", s, count=1)
@@ -58,7 +58,14 @@ page("journey/log/", "Journey", "90 days, in public: one honest entry a day in t
 page("report/", "Sample report", "A sanitised web application and API penetration test report, shared with the client's permission.")
 for i, title, summary in entries("labs.js", "title"):
     page("lab/" + i + "/", title, summary)
-for i, name, summary in entries("projects.js", "name"):
+projects = entries("projects.js", "name")
+for i, name, summary in projects:
     page("project/" + i + "/", name, summary)
+# old addresses of renamed projects still answer (the page script forwards them to the new address)
+ALIASES = {"web3-scanner": "soltriage"}
+for old, new in ALIASES.items():
+    hit = [p for p in projects if p[0] == new]
+    if hit:
+        page("project/" + old + "/", hit[0][1], hit[0][2], canonical="project/" + new + "/")
 open(os.path.join(ROOT, "404.html"), "w", encoding="utf-8").write(shell.replace('<meta name="theme-color"', '<meta name="robots" content="noindex">\n<meta name="theme-color"', 1))
 print("  /404.html")

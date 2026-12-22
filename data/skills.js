@@ -24,10 +24,10 @@ CD.skills = [
   { group: "Programming and systems", items: [
     { name: "Python, Bash, PowerShell", status: "Used", note: "Scripts and tooling" },
     { name: "Linux and Windows administration", status: "Used", note: "" },
-    { name: "Docker", status: "Used", note: "Web3 scanner project" }
+    { name: "Docker", status: "Used", note: "SolTriage runs its engines in isolated containers" }
   ]},
   { group: "Web3 and AI security", items: [
-    { name: "Smart contract analysis (Slither, Mythril)", status: "Used", note: "Web3 Smart Contract Vulnerability Scanner, personal project" },
+    { name: "Smart contract analysis (Slither, Mythril)", status: "Used", note: "SolTriage, my open-source triage tool, benchmarked on SmartBugs Curated" },
     { name: "AI security", status: "Learning", note: "TryHackMe AI Security scholarship, Global Top 100" }
   ]},
   { group: "Planned", items: [
