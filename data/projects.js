@@ -61,11 +61,11 @@ CD.projects = [
     name: "SolTriage",
     kind: "Open-source security tool",
     status: "v1.0.0",
-    started: "2026-12-21",
+    started: "Mar 2026", rebuilt: "Dec 2026",
     summary: "Slither + Mythril, one triaged report. It runs both smart-contract analysers with the right compiler for every file, merges what they find, ranks the findings both engines agree on first, and never calls a file clean when an engine did not finish.",
     tags: ["Python", "Web3 / Solidity", "Slither + Mythril", "SARIF", "Docker", "Open source (MIT)"],
     facts: [{ n: "132/207", l: "SmartBugs bugs caught" }, { n: "62", l: "Automated tests" }, { n: "0", l: "Dependencies" }],
-    why: "A first automated pass on a smart contract means running Slither (static analysis) and Mythril (symbolic execution). Each prints its own noisy list, the same bug shows up several times, and when a tool fails, an empty list reads as safe. My own first version of this tool (April 2026) did exactly that: when I audited it in December, it had reported a contract that does not even compile as \"No Vulnerabilities Detected\". So I rebuilt it around one rule: never call a file clean unless every engine finished on it.",
+    why: "A first automated pass on a smart contract means running Slither (static analysis) and Mythril (symbolic execution). Each prints its own noisy list, the same bug shows up several times, and when a tool fails, an empty list reads as safe. My own first version of this tool, a Web3 scanner I built in March 2026, did exactly that: when I audited it in December, it had reported a contract that does not even compile as \"No Vulnerabilities Detected\". So I rebuilt it around one rule: never call a file clean unless every engine finished on it.",
     what: [
       "Picks the newest official solc release that satisfies each file's pragma and its imports, downloads it once and checks its SHA-256",
       "Runs Slither and Mythril locally or in Docker (no network, compilers read-only), with hard time limits",

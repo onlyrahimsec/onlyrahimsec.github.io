@@ -51,8 +51,8 @@
     now.setHours(0, 0, 0, 0);
     return Math.max(1, Math.min(90, Math.floor((now - start) / 864e5) + 1));
   }
-  function sh(tag, n, title, sub) {
-    return '<div class="sh" data-enter="head"><div><span class="tag">&gt;_ ' + tag + '</span><h2><span class="n">' + n + "</span>" + title + "</h2></div><p>" + sub + "</p></div>";
+  function sh(title, sub) {
+    return '<div class="sh" data-enter="head"><h2>' + title + "</h2><p>" + sub + "</p></div>";
   }
   function byId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i].id === id) return list[i]; return null; }
   var ARROW = '<span class="ar" aria-hidden="true">&rarr;</span>';
@@ -117,8 +117,8 @@
   function crumb(parts) {
     return '<div class="crumb"><a href="/">Home</a>' + parts.map(function (p) { return " / " + (p[1] ? '<a href="' + p[1] + '">' + esc(p[0]) + "</a>" : esc(p[0])); }).join("") + "</div>";
   }
-  function pageHead(tag, title, sub, right) {
-    return '<div class="page-head"><div><span class="tag">&gt;_ ' + tag + "</span><h1>" + title + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>" + (right || "<div></div>") + "</div>";
+  function pageHead(title, sub, right) {
+    return '<div class="page-head"><div><h1>' + title + "</h1>" + (sub ? '<p class="sub">' + sub + "</p>" : "") + "</div>" + (right || "<div></div>") + "</div>";
   }
 
   /* ---------- home ---------- */
@@ -154,14 +154,14 @@
     var w = x.w || 1100, h = x.h || 850, inner = x.img ? '<img src="' + esc(x.img) + '" width="' + w + '" height="' + h + '" alt="' + esc(x.name + ", " + x.issuer + (x.date ? ", " + x.date : "")) + '" loading="lazy" decoding="async">' : '<span class="plate"><b>' + esc(x.name) + "</b>" + esc(x.issuer) + "</span>";
     return '<a class="' + cls + '" style="--r:' + (w / h).toFixed(4) + ";--mw:" + w + 'px" data-by="' + esc(x.issuer) + '" href="' + esc(safeUrl(x.verify) || safeUrl("/" + (x.img || ""))) + '" target="_blank" rel="noopener noreferrer">' + inner + "</a>";
   }
-  function flow() {
+  function flow(head) {
     var c = CD.certs || [];
-    return '<div class="flow tall" style="--n:' + c.length + '"><div class="pin"><div class="ring">' + c.map(function (x) { return certCard(x, "cf"); }).join("") + '</div><p class="flow-cap" aria-hidden="true"><b></b><span></span></p></div></div>';
+    return '<div class="flow tall" style="--n:' + c.length + '"><div class="pin"><div class="w">' + head + '</div><div class="ring">' + c.map(function (x) { return certCard(x, "cf"); }).join("") + '</div><p class="flow-cap" aria-hidden="true"><b></b><span></span></p></div></div>';
   }
   // Everything else I learned: two rows that slide past each other as the page scrolls.
-  function rails() {
+  function rails(head) {
     var c = CD.paths || [], half = Math.ceil(c.length / 2);
-    return '<div class="rails tall"><div class="pin"><div>' + [c.slice(0, half), c.slice(half)].map(function (row) {
+    return '<div class="rails tall"><div class="pin"><div class="w">' + head + '</div><div class="rows">' + [c.slice(0, half), c.slice(half)].map(function (row) {
       return '<div class="rail">' + row.map(function (x) { return certCard(x, "rc"); }).join("") + "</div>";
     }).join("") + "</div></div></div>";
   }
@@ -190,7 +190,7 @@
     /* hero */
     h += '<canvas class="blocks" aria-hidden="true"></canvas>' + thread();
     h += '<section class="hero tall" id="top"><div class="pin"><div class="w"><div class="hero-copy">' +
-      '<span class="tag live"><i class="pulse"></i>&gt;_ ' + esc(P.status || "") + "</span>" +
+      '<p class="open"><i></i>' + esc(P.status || "") + "</p>" +
       "<h1>" + String(P.name || "").split(" ").map(function (w) { return redact(esc(w)); }).join(" ") + "</h1>" +
       '<div class="role"><span id="role">' + esc(P.role || "") + "</span></div>" +
       '<p class="lead">' + esc(P.lead || "") + "</p>" +
@@ -200,22 +200,22 @@
     h += done();
 
     /* 01 about */
-    h += '<section class="sec" id="about"><div class="w">' + sh("about", "01", "Who I am", "Penetration tester at CodemanBD and freelance on Upwork. I care about findings a developer can actually reproduce and fix.") +
+    h += '<section class="sec" id="about"><div class="w">' + sh("Who I am", "Penetration tester at CodemanBD and freelance on Upwork. I care about findings a developer can actually reproduce and fix.") +
       '<div class="about"><div class="card bio">' + (P.about || []).map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>" +
       '<div class="card facts">' + (P.facts || []).map(function (f) { return '<div class="kv"><span>' + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div></div></div></section>";
 
     /* 02 experience */
-    h += '<section class="sec helix" id="experience"><div class="w">' + sh("experience", "02", "How I got here", "Two strands, oldest first: the work, and what I learned along the way.") + strands() + "</div></section>";
+    h += '<section class="sec helix" id="experience"><div class="w">' + sh("How I got here", "Two strands, oldest first: the work, and what I learned along the way.") + strands() + "</div></section>";
 
     /* 03 projects */
-    h += '<section class="sec" id="projects"><div class="w">' + sh("projects", "03", "What I've built", "Tools I built to solve problems I kept hitting in real tests, tested in the open, with their limits written down.");
+    h += '<section class="sec" id="projects"><div class="w">' + sh("What I've built", "Tools I built to solve problems I kept hitting in real tests, tested in the open, with their limits written down.");
     h += "</div>";
     (CD.projects || []).forEach(function (p, i) { h += layered(p, i); });
     h += "<div>";
     h += "</div></section>";
 
     /* 04 work samples */
-    h += '<section class="sec" id="samples"><div class="w">' + sh("work samples", "04", "Read my actual work", "Full documents, not summaries. The client report is sanitised and shared with the client's permission.") +
+    h += '<section class="sec" id="samples"><div class="w">' + sh("Read my actual work", "Full documents, not summaries. The client report is sanitised and shared with the client's permission.") +
       '<div class="grid c3" data-enter="pages">' + (CD.samples || []).map(function (s) {
         var href = s.page || s.url;
         return '<a class="card doc" href="' + esc(safeUrl(href)) + '"' + ext(href) + '><div class="thumb"><img src="' + esc(s.thumb) + '" width="620" height="877" alt="" loading="lazy"></div><div class="body">' + pill(s.kind, "good") +
@@ -223,18 +223,18 @@
       }).join("") + "</div></div></section>";
 
     /* 05 write-ups */
-    h += '<section class="sec" id="writeups"><div class="w">' + sh("write-ups", "05", "What I've written", "Step-by-step write-ups of labs I solved. Most are broken access control, the same class of bug NoiseDiff tests for.") +
+    h += '<section class="sec" id="writeups"><div class="w">' + sh("What I've written", "Step-by-step write-ups of labs I solved. Most are broken access control, the same class of bug NoiseDiff tests for.") +
       '<div id="wu-home">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div>" +
       (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="/writeups/all">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 06 labs */
     var rest = labs.length - feat.length;
-    h += '<section class="sec" id="labs"><div class="w">' + sh("labs", "06", "Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
+    h += '<section class="sec" id="labs"><div class="w">' + sh("Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
       thmStrip() + '<div class="grid c3" data-enter>' + feat.map(labCard).join("") + "</div>" +
       (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="/labs/all">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 07 skills */
-    h += '<section class="sec" id="skills"><div class="w">' + sh("skills", "07", "Toolkit", "Green is proven by client work or a certificate. Blue is used in labs and projects. Amber is what I'm learning now. Grey is planned.") +
+    h += '<section class="sec" id="skills"><div class="w">' + sh("Toolkit", "Green is proven by client work or a certificate. Blue is used in labs and projects. Amber is what I'm learning now. Grey is planned.") +
       '<div class="legend" role="group" aria-label="Highlight skills by level">' + [["Proven", "good"], ["Used", "accent"], ["Learning", "amber"], ["Planned", "plan"]].map(function (x) {
         return '<button type="button" class="pill ' + x[1] + '" data-lv="' + x[0] + '" aria-pressed="false">' + x[0] + "</button>";
       }).join("") + "</div>" +
@@ -246,13 +246,13 @@
       }).join("") + "</div></div></section>";
 
     /* 08 certifications */
-    h += '<section class="sec" id="certifications"><div class="w">' + sh("certifications", "08", "Industry certifications", "From EC-Council and AWS. Each one opens the issuer's own verification page.") + "</div>" + flow() + "</section>";
+    h += '<section class="sec" id="certifications">' + flow(sh("Industry certifications", "From EC-Council and AWS. Each one opens the issuer's own verification page.")) + "</section>";
 
     /* 09 guided learning */
-    h += '<section class="sec" id="learning"><div class="w">' + sh("learning", "09", "Guided learning and pathways", "Courses, learning paths and a CTF: the practice behind the work.") + "</div>" + rails() + "</section>";
+    h += '<section class="sec" id="learning">' + rails(sh("Guided learning and pathways", "Courses, learning paths and a CTF: the practice behind the work.")) + "</section>";
 
     /* 09 journey */
-    h += '<section class="sec" id="journey"><div class="w">' + sh("journey", "10", "Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
+    h += '<section class="sec" id="journey"><div class="w">' + sh("Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
       '<div class="jr" data-enter="bar"><div class="card prog"><b>Day ' + day + "<small>/90</small></b>" + '<div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div>' +
       "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="/journey/log">Open the full log ' + ARROW + "</a></div>" +
       '<div class="card">' + log.slice(0, 3).map(function (e) {
@@ -260,7 +260,7 @@
       }).join("") + "</div></div></div></section>";
 
     /* contact */
-    h += '<section class="contact" id="contact"><div class="w"><div><div data-enter="lift"><span class="tag">&gt;_ contact</span><h2>Hiring a pentester, or shipping something that needs <em>' + redact("testing?") + "</em></h2>" +
+    h += '<section class="contact" id="contact"><div class="w"><div><div data-enter="lift"><h2>Hiring a pentester, or shipping something that needs <em>' + redact("testing?") + "</em></h2>" +
       "<p>Full-time penetration testing and AppSec roles, or a web app, API or SaaS product to test before it ships.</p></div>" +
       '<div class="cl">' + a("mailto:" + P.email, "<span>Email</span><b>" + esc(P.email) + "</b>") +
       (P.links || []).filter(function (l) { return l.label === "LinkedIn" || l.label === "GitHub"; }).map(function (l) {
@@ -285,7 +285,7 @@
     if (!p) return notFound();
     var right = '<div class="btns">' + (p.links || []).slice(0, 1).map(function (l) { return a(l.url, esc(l.label) + " " + ARROW, "btn primary"); }).join("") + "</div>";
     var h = '<div class="w page">' + crumb([["Projects", "/projects"], [p.name]]) +
-      pageHead(esc(p.kind.toLowerCase()), esc(p.name), esc(p.summary), right) + '<div class="detail"><div>';
+      pageHead(esc(p.name), esc(p.summary), right) + '<div class="detail"><div>';
     if (p.why) h += '<div class="block"><h2>Why I built it</h2><p>' + esc(p.why) + "</p></div>";
     if ((p.what || []).length) h += '<div class="block"><h2>What it does</h2><ul class="bullets">' + p.what.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     if ((p.images || []).length) h += '<div class="block"><h2>Screenshots</h2><div class="figs' + (p.images.length > 1 ? " two" : "") + '">' + p.images.map(function (im) {
@@ -299,6 +299,7 @@
     h += "</div><aside class=\"side\"><div class=\"card\"><h3>At a glance</h3>" +
       (p.status ? '<div class="kv"><span>Version</span><b>' + esc(p.status) + "</b></div>" : "") +
       (p.started ? '<div class="kv"><span>Started</span><b>' + esc(fmtDate(p.started)) + "</b></div>" : "") +
+      (p.rebuilt ? '<div class="kv"><span>Rebuilt</span><b>' + esc(p.rebuilt) + "</b></div>" : "") +
       '<div class="kv"><span>Type</span><b>' + esc(p.kind) + '</b></div><div class="chips" style="margin-top:14px">' + (p.tags || []).map(function (t) { return pill(t); }).join("") + "</div></div>" +
       ((p.links || []).length ? '<div class="card"><h3>Links</h3>' + p.links.map(function (l, i) { return a(l.url, esc(l.label) + " " + ARROW, "btn small" + (i === 0 ? " primary" : "")); }).join("") + "</div>" : "") +
       (p.about ? '<div class="callout"><h3>About the code</h3><p>' + esc(p.about) + "</p></div>" : "") +
@@ -309,8 +310,8 @@
   function labsPage() {
     var labs = CD.labs || [];
     return '<div class="w page">' + crumb([["Labs"]]) +
-      pageHead("labs", "Labs I've solved, and how", "Every lab I've written up: the target, the bug, the exact steps, the root cause and the fix. The API labs were tested with NoiseDiff and confirmed by hand.") +
-      thmStrip() + '<div id="labs-all">' + filterBar(labs, "platform", "Filter labs") + '<div class="grid c3">' + labs.map(function (l) {
+      pageHead("Labs I've solved, and how", "Every lab I've written up: the target, the bug, the exact steps, the root cause and the fix. The API labs were tested with NoiseDiff and confirmed by hand.") +
+      thmStrip() + '<h2 class="vh">All labs</h2><div id="labs-all">' + filterBar(labs, "platform", "Filter labs") + '<div class="grid c3">' + labs.map(function (l) {
         return labCard(l).replace('class="card hover lab"', 'class="card hover lab" data-platform="' + esc(l.platform) + '"');
       }).join("") + "</div></div></div>";
   }
@@ -320,7 +321,7 @@
     if (!l) return notFound();
     var i = labs.indexOf(l), prev = labs[i - 1], next = labs[i + 1];
     var h = '<div class="w page">' + crumb([["Labs", "/labs/all"], [l.title]]) +
-      pageHead(esc(l.platform.toLowerCase()), esc(l.title), esc(l.summary), "") + '<div class="detail"><div>' +
+      pageHead(esc(l.title), esc(l.summary), "") + '<div class="detail"><div>' +
       '<div class="block"><h2>Target</h2><div class="tgt" style="font-size:15px;margin:0">' + esc(l.target) + "</div></div>" +
       '<div class="block"><h2>Procedure</h2><ol class="steps">' + (l.procedure || []).map(function (s) {
         return "<li><div><h3>" + esc(s.h) + "</h3><p>" + esc(s.p) + "</p></div></li>";
@@ -346,17 +347,17 @@
   function writeupsPage() {
     var wu = CD.writeups || [];
     return '<div class="w page">' + crumb([["Write-ups"]]) +
-      pageHead("write-ups", "What I've written", "Step-by-step write-ups, published on Medium. The PortSwigger ones also have a lab page here with the root cause and the fix.") +
-      '<div id="wu-all">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div></div>";
+      pageHead("What I've written", "Step-by-step write-ups, published on Medium. The PortSwigger ones also have a lab page here with the root cause and the fix.") +
+      '<h2 class="vh">All write-ups</h2><div id="wu-all">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div></div>";
   }
 
   function journeyPage() {
     var day = dayNumber();
     var log = (CD.log || []).slice().sort(function (x, y) { return y.day - x.day; });
     return '<div class="w page">' + crumb([["Journey"]]) +
-      pageHead("journey", "90 days, in public", "Day " + day + " of 90 in the " + esc(P.challenge || "") + " challenge, started " + esc(fmtDate(P.startDate)) + ". One honest entry a day, mistakes included.",
+      pageHead("90 days, in public", "Day " + day + " of 90 in the " + esc(P.challenge || "") + " challenge, started " + esc(fmtDate(P.startDate)) + ". One honest entry a day, mistakes included.",
         '<div style="min-width:260px"><div class="bar" style="margin:0 0 10px"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div><span class="mono muted" style="font-size:12.5px">' + Math.round(day / 90 * 100) + "% complete</span></div>") +
-      '<div class="log-list">' + log.map(function (e) {
+      '<h2 class="vh">Every day so far</h2><div class="log-list">' + log.map(function (e) {
         return '<div class="card log-entry"><div class="d">Day ' + e.day + "<small>" + esc(fmtDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><ul>" +
           (e.did || []).map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul><p class="note"><b>Learned:</b> ' + esc(e.learned) + " <b>Next:</b> " + esc(e.next) + "</p></div></div>";
       }).join("") + "</div></div>";
@@ -366,13 +367,13 @@
     var s = (CD.samples || [])[0] || {};
     var f = "/assets/sample-report/RahimSec_Sanitised_Pentest_Report.pdf";
     return '<div class="w page">' + crumb([["Work samples", "/samples"], ["Sample report"]]) +
-      pageHead("sample report", esc(s.title || "Sample report"), "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use. " + esc(s.desc || ""),
+      pageHead(esc(s.title || "Sample report"), "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use. " + esc(s.desc || ""),
         '<div class="btns"><a class="btn primary" href="' + f + '" target="_blank" rel="noopener">Open PDF ' + ARROW + '</a><a class="btn" href="' + f + '" download>Download</a></div>') +
       '<iframe class="report-frame" src="' + f + '#view=FitH" title="Sanitised penetration test report"></iframe></div>';
   }
 
   function notFound() {
-    return '<div class="w page">' + pageHead("404", "Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="/">Go home ' + ARROW + "</a>") + "</div>";
+    return '<div class="w page">' + pageHead("Page not found", "That page does not exist. It may have moved when this site became a portfolio.", '<a class="btn primary" href="/">Go home ' + ARROW + "</a>") + "</div>";
   }
 
   /* ---------- effects ---------- */

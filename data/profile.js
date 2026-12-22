@@ -64,7 +64,8 @@ CD.experience = [
     points: ["Validate exam items, scenario-based questions and assessment accuracy before release",
              "Give structured feedback to EC-Council's product and curriculum teams"] },
   { when: "Jan – Mar 2025", now: false, role: "Cyber Security Analyst Intern", org: "SecureByte (now ResearchSec)", type: "Remote",
-    points: ["Hands-on offensive security training: recon, enumeration, vulnerability identification, exploitation and validation in authorized labs"] }
+    points: ["Hands-on offensive security training: recon, enumeration, vulnerability identification, exploitation and validation in authorized labs",
+             "Best Intern, ranked 6th of 256"] }
 ];
 
 // id: the credential ID shown on the card. verify: the official verification link.
