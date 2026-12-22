@@ -10,7 +10,7 @@ CD.profile = {
   status: "Open to full-time pentest roles",
   location: "Dhaka, Bangladesh",
   email: "onlyrahimsec@gmail.com",
-  lead: "I test web applications and APIs: finding the weaknesses before attackers do, then helping development teams fix them properly. Most of my work is broken access control: the bugs where one user can read another user's data.",
+  lead: "I test web applications and APIs: finding the weaknesses before attackers do, then helping development teams fix them properly.",
   // Put a PDF in assets/resume/ and set its path here, e.g. "assets/resume/Md_Rahim_Rahman_Resume.pdf".
   // While this is empty, every Resume button is hidden.
   resume: "assets/resume/Md_Rahim_Rahman_Resume.pdf",
@@ -37,14 +37,18 @@ CD.profile = {
   ]
 };
 
-// The number strip under the hero.
-CD.stats = [
-  { n: "25+", l: "Penetration tests" },
-  { n: "7+", l: "Findings reported & retested" },
-  { n: "Top 1%", l: "TryHackMe global" },
-  { n: "13", l: "Certifications" },
-  { n: "5.0", l: "Upwork client rating" }
+// What the blocks spell out after the first screen. n: the big text (keep it to 3 characters), t: title, p: one line.
+CD.done = [
+  { n: "25+", t: "Client pentests", p: "Web apps, APIs and SaaS products, tested for real clients." },
+  { n: "7+", t: "Vulnerabilities reported", p: "Each with steps, a risk rating and a fix, then retested." },
+  { n: "certs", t: "Industry certifications", p: "Four from EC-Council, with CEH Master, and two from AWS." },   // "certs" counts CD.certs for you
+  { n: "1%", t: "Top 1% on TryHackMe", p: "398 rooms, 54 badges and a 500-day streak." },
+  { n: "#94", t: "BCS CTF 2026", p: "Global rank in a 48-hour CTF, played as a one-person team." },
+  { n: "5.0", t: "Upwork client rating", p: "For a web app and API pentest of a pre-launch SaaS." }
 ];
+
+// The last step of the experience section.
+CD.next = { role: "Full-time penetration tester", note: "Remote, hybrid or on-site." };
 
 // Newest first. now: true marks a current role.
 CD.experience = [
@@ -64,34 +68,61 @@ CD.experience = [
 ];
 
 // id: the credential ID shown on the card. verify: the official verification link.
-// Leave either one "" if there is none; its row is then hidden.
+// img, w, h: the certificate picture (assets/certs/) and its size. Without img, a plain plate with the name is shown.
+// Industry certifications: the big gallery, and the number the blocks spell out.
 CD.certs = [
   { name: "Certified Ethical Hacker (Master)", issuer: "EC-Council", date: "Oct 2026", id: "ECC8423165097",
-    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=OdQFCd1Ch0rb2jBHx/RxZer2JWYPNLdJQi7/v2prSAQ=" },
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=OdQFCd1Ch0rb2jBHx/RxZer2JWYPNLdJQi7/v2prSAQ=",
+    img: "assets/certs/ceh-master.webp", w: 1056, h: 1360 },
   { name: "AWS Certified Solutions Architect – Associate", issuer: "Amazon Web Services", date: "Nov 2026", id: "f65d7cfa8553402880e12d04a767bdc6",
-    verify: "https://cp.certmetrics.com/amazon/en/public/verify/credential/f65d7cfa8553402880e12d04a767bdc6" },
+    verify: "https://cp.certmetrics.com/amazon/en/public/verify/credential/f65d7cfa8553402880e12d04a767bdc6",
+    img: "assets/certs/aws-saa.webp", w: 1100, h: 845 },
   { name: "AWS Certified Cloud Practitioner", issuer: "Amazon Web Services", date: "Nov 2026", id: "e61f774781da4fd88ed878b2200d4d63",
-    verify: "https://cp.certmetrics.com/amazon/en/public/verify/credential/e61f774781da4fd88ed878b2200d4d63" },
+    verify: "https://cp.certmetrics.com/amazon/en/public/verify/credential/e61f774781da4fd88ed878b2200d4d63",
+    img: "assets/certs/aws-clf.webp", w: 1100, h: 845 },
   { name: "Certified Ethical Hacker (Practical)", issuer: "EC-Council", date: "Oct 2026", id: "ECC8026193754",
-    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=y30nBxCOnEjkBCGT6t0lPBLJsmdw2r1AI7Cd4/IrHLw=" },
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=y30nBxCOnEjkBCGT6t0lPBLJsmdw2r1AI7Cd4/IrHLw=",
+    img: "assets/certs/ceh-practical.webp", w: 1055, h: 1360 },
   { name: "Certified Ethical Hacker (CEH)", issuer: "EC-Council", date: "Apr 2026", id: "ECC5710986423",
-    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=8Je/sQkHHkx4535G6XpM8O2EJjqBt5i2+jaT5iP9zV4=" },
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=8Je/sQkHHkx4535G6XpM8O2EJjqBt5i2+jaT5iP9zV4=",
+    img: "assets/certs/ceh.webp", w: 1213, h: 936 },
   { name: "Certified Cybersecurity Technician (CCT)", issuer: "EC-Council", date: "Apr 2026", id: "ECC8231047569",
-    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=hKz236OdcBjSwo6EcRzl42b6PDcm5FfryQTglggWntI=" },
+    verify: "https://aspen.eccouncil.org/VerifyBadge?type=certification&a=hKz236OdcBjSwo6EcRzl42b6PDcm5FfryQTglggWntI=",
+    img: "assets/certs/cct.webp", w: 1215, h: 938 }
+];
+
+// Guided learning, pathways and CTFs: the two moving rows. Without a verify link, a click opens the picture.
+CD.paths = [
+  { name: "BCS CTF 2026, global rank #94", issuer: "Bangladesh Computer Society", date: "Sep 2026", id: "BCS-CTF-2026-5bPCHdgEhfnm5HAi", verify: "",
+    img: "assets/certs/bcs-ctf-2026.webp", w: 1240, h: 877 },
   { name: "ISO/IEC 27001:2022 Lead Auditor", issuer: "Mastermind", date: "Jul 2025", id: "kjrehrdubu",
-    verify: "https://learn.mastermindassurance.com/certificates/kjrehrdubu" },
+    verify: "https://learn.mastermindassurance.com/certificates/kjrehrdubu",
+    img: "assets/certs/iso-27001-la.webp", w: 1240, h: 876 },
   { name: "Certified Red Team Operations Management (CRTOM)", issuer: "Red Team Leaders", date: "Dec 2025", id: "ad7e05f4bad5cc14",
-    verify: "https://courses.redteamleaders.com/exam-completion/ad7e05f4bad5cc14" },
-  { name: "Microsoft Cybersecurity Analyst", issuer: "Microsoft", date: "Mar 2025", id: "J03MKQ6SPV7H",
-    verify: "https://www.coursera.org/account/accomplishments/specialization/J03MKQ6SPV7H" },
-  { name: "Google Cybersecurity Certificate", issuer: "Google", date: "Jan 2025", id: "Z2E2H8NPOYMP",
-    verify: "https://www.coursera.org/account/accomplishments/specialization/Z2E2H8NPOYMP" },
+    verify: "https://courses.redteamleaders.com/exam-completion/ad7e05f4bad5cc14",
+    img: "assets/certs/crtom.webp", w: 464, h: 354 },
   { name: "TryHackMe: Jr Penetration Tester", issuer: "TryHackMe", date: "Apr 2026", id: "THM-TZR17CLOPN",
-    verify: "https://tryhackme.com/certificate/THM-TZR17CLOPN" },
+    verify: "https://tryhackme.com/certificate/THM-TZR17CLOPN",
+    img: "assets/certs/thm-jr-pentester.webp", w: 1240, h: 878 },
   { name: "TryHackMe: SOC Level 1", issuer: "TryHackMe", date: "Feb 2026", id: "THM-CZBOW9AJ9H",
-    verify: "https://tryhackme.com/certificate/THM-CZBOW9AJ9H" },
+    verify: "https://tryhackme.com/certificate/THM-CZBOW9AJ9H",
+    img: "assets/certs/thm-soc-l1.webp", w: 1240, h: 878 },
   { name: "CCNA: Introduction to Networks", issuer: "Cisco", date: "Sep 2025", id: "",
-    verify: "https://www.credly.com/badges/394038b6-0b66-479c-b0c2-5a1f46f715d8/linked_in_profile" }
+    verify: "https://www.credly.com/badges/394038b6-0b66-479c-b0c2-5a1f46f715d8/linked_in_profile",
+    img: "assets/certs/ccna-itn.webp", w: 1240, h: 826 },
+  { name: "Google Cybersecurity Certificate", issuer: "Google", date: "Jan 2025", id: "Z2E2H8NPOYMP",
+    verify: "https://www.coursera.org/account/accomplishments/specialization/Z2E2H8NPOYMP",
+    img: "assets/certs/google-cyber.webp", w: 1240, h: 958 },
+  { name: "Microsoft Cybersecurity Analyst", issuer: "Microsoft", date: "Apr 2025", id: "J03MKQ6SPV7H",
+    verify: "https://www.coursera.org/account/accomplishments/specialization/J03MKQ6SPV7H",
+    img: "assets/certs/microsoft-cyber.webp", w: 1240, h: 958 },
+  { name: "Gemini Certified Educator", issuer: "Google for Education", date: "Oct 2025", id: "", verify: "",
+    img: "assets/certs/gemini-educator.webp", w: 1240, h: 958 },
+  { name: "cPanel Professional Certification", issuer: "cPanel University", date: "Jul 2025", id: "7d0213e5-427b-4609-b2f2-4a8043be7690", verify: "",
+    img: "assets/certs/cpanel-pro.webp", w: 1240, h: 876 },
+  { name: "TryHackMe: Pre Security", issuer: "TryHackMe", date: "Aug 2025", id: "THM-KAHDTAQ7RG",
+    verify: "https://tryhackme.com/certificate/THM-KAHDTAQ7RG",
+    img: "assets/certs/thm-pre-security.webp", w: 1240, h: 878 }
 ];
 
 // TryHackMe numbers shown on the Labs section. Update "asOf" when you change them.

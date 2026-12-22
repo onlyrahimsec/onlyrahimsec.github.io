@@ -42,7 +42,7 @@ def page(path, title, desc, canonical=None):
 
 SECTIONS = [("about", "About"), ("experience", "Experience"), ("projects", "Projects"), ("samples", "Work samples"),
             ("writeups", "Write-ups"), ("labs", "Labs"), ("skills", "Skills"), ("certifications", "Certifications"),
-            ("journey", "Journey"), ("contact", "Contact")]
+            ("learning", "Guided learning"), ("journey", "Journey"), ("contact", "Contact")]
 HOME_DESC = re.search(r'<meta name="description" content="([^"]*)"', shell).group(1)
 
 # start clean so removed labs or projects do not leave old pages behind

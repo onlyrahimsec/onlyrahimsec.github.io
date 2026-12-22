@@ -17,7 +17,7 @@
   var app = document.getElementById("app");
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var SECTIONS = ["about", "experience", "projects", "samples", "writeups", "labs", "skills", "certifications", "journey", "contact"];
+  var SECTIONS = ["about", "experience", "projects", "samples", "writeups", "labs", "skills", "certifications", "learning", "journey", "contact"];
   // Old dashboard links that people may still have: send them somewhere sensible.
   // Old "#..." links still work: the dashboard's pages, and this site's earlier "#/..." addresses.
   var LEGACY = { top: "", overview: "", home: "", log: "/journey/log", report: "/report", roadmap: "/journey", tracker: "", companies: "", contacts: "", docs: "",
@@ -52,23 +52,25 @@
     return Math.max(1, Math.min(90, Math.floor((now - start) / 864e5) + 1));
   }
   function sh(tag, n, title, sub) {
-    return '<div class="sh reveal"><div><span class="tag">&gt;_ ' + tag + '</span><h2><span class="n">' + n + "</span>" + title + "</h2></div><p>" + sub + "</p></div>";
+    return '<div class="sh" data-enter="head"><div><span class="tag">&gt;_ ' + tag + '</span><h2><span class="n">' + n + "</span>" + title + "</h2></div><p>" + sub + "</p></div>";
   }
   function byId(list, id) { for (var i = 0; i < (list || []).length; i++) if (list[i].id === id) return list[i]; return null; }
-  var ARROW = "&rarr;";
-  var SHIELD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>';
+  var ARROW = '<span class="ar" aria-hidden="true">&rarr;</span>';
+  // A word under a redaction bar. The bar lifts when the word gets the class "lift".
+  function redact(w) { return '<span class="rw"><span class="rt">' + w + "</span></span>"; }
+  var SHIELD = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path class="ck" pathLength="1" d="M9 12l2 2 4-4"/></svg>';
 
   /* ---------- pieces used on more than one page ---------- */
   function labCard(l) {
     var tone = l.vuln === "BOLA" ? "good" : "";
-    return '<a class="card hover lab reveal" href="/lab/' + esc(l.id) + '"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
+    return '<a class="card hover lab" href="/lab/' + esc(l.id) + '"><div class="pills">' + pill(l.platform, "accent") + pill(l.vuln, tone) +
       (l.level ? pill(l.level) : "") + "</div><h3>" + esc(l.title) + '</h3><div class="tgt">' + esc(l.target) + "</div><ol>" +
       (l.steps || []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" +
       '<div class="row"><span>' + esc(l.status) + " &middot; " + esc(shortDate(l.date)) + "</span><b>Full procedure " + ARROW + "</b></div></a>";
   }
   function thmStrip() {
     var t = CD.thm; if (!t) return "";
-    return '<div class="card thm reveal">' + t.stats.map(function (s) { return "<div><b>" + esc(s.n) + "</b><span>" + esc(s.l) + "</span></div>"; }).join("") +
+    return '<div class="card thm">' + t.stats.map(function (s) { return "<div><b>" + esc(s.n) + "</b><span>" + esc(s.l) + "</span></div>"; }).join("") +
       '<div class="paths"><span>TryHackMe paths completed &middot; as of ' + esc(t.asOf) + "</span>" + t.paths.map(function (p) { return pill(p, "good"); }).join("") + "</div></div>";
   }
   function writeupRow(w) {
@@ -85,7 +87,9 @@
   function wireFilter(root, itemSel, attr, limit) {
     var bar = root.querySelector(".filters"); if (!bar) return;
     var items = root.querySelectorAll(itemSel);
-    function apply(f) {
+    function apply(f, animate) {
+      // FLIP: note where every row is now (even mid-flight), change the list, then let rows travel to their new place
+      var before = animate && !reduce ? Array.prototype.map.call(items, function (el) { return el.style.display === "none" ? null : el.getBoundingClientRect(); }) : null;
       var shown = 0;
       items.forEach(function (el) {
         var ok = !f || el.getAttribute(attr) === f;
@@ -93,11 +97,20 @@
         el.style.display = ok ? "" : "none";
         if (ok) shown++;
       });
+      if (!before || !root.animate) return;
+      items.forEach(function (el, i) {
+        el.getAnimations().forEach(function (a) { a.cancel(); });
+        if (el.style.display === "none") return;
+        var b = before[i], n = el.getBoundingClientRect();
+        if (!b) { el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE_OUT }); return; }
+        var dx = b.left - n.left, dy = b.top - n.top;
+        if (dx || dy) el.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 260, easing: EASE_OUT });
+      });
     }
     bar.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       bar.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      apply(b.getAttribute("data-f"));
+      apply(b.getAttribute("data-f"), true);
     });
     apply("");
   }
@@ -109,129 +122,160 @@
   }
 
   /* ---------- home ---------- */
+  function thread() {
+    return '<svg class="thread" aria-hidden="true"><line class="drop"/><circle class="dot" r="6"/></svg>';
+  }
+  // What I have done: the blocks spell each number while the page is pinned.
+  function done() {
+    var list = (CD.done || []).map(function (d) { return { n: d.n === "certs" ? String((CD.certs || []).length) : d.n, t: d.t, p: d.p }; });
+    if (!list.length) return "";
+    var t = [["What", 0.12], ["I've", 0.34], ["done", 0.2], ["so", 0.52], ["far", 0.74]];
+    return '<section class="done tall" aria-label="What I have done so far" style="--n:' + list.length + '"><div class="pin"><div class="w"><h2 class="settle">' +
+      t.map(function (w) { return '<span data-k="' + w[1] + '">' + w[0] + "</span>"; }).join(" ") + '<i class="stop"></i></h2><div class="count" aria-hidden="true"></div><div class="steps"><i class="track"><i class="fill"></i></i><ol>' +
+      list.map(function (x) { return '<li class="step" data-n="' + esc(x.n) + '"><b class="num">' + esc(x.n) + "</b><h3>" + esc(x.t) + "</h3><p>" + esc(x.p) + "</p></li>"; }).join("") + "</ol></div></div></div></section>";
+  }
+  // Work on one strand, certificates on the other, in the order they happened.
+  function strands() {
+    function when(t) { var y = (t.match(/\d{4}/) || ["9999"])[0], m = MONTHS.indexOf((t.match(/[A-Z][a-z]{2}/) || ["Jan"])[0]); return +y * 12 + m; }
+    var ev = (CD.experience || []).map(function (j) { return { at: when(j.when), work: j }; }), rows = [];
+    (CD.certs || []).concat(CD.paths || []).reverse().forEach(function (c) { if (c.date) ev.push({ at: when(c.date) + 0.5, cert: c }); });
+    ev.sort(function (a, b) { return a.at - b.at; });
+    ev.forEach(function (e) {
+      var last = rows[rows.length - 1];
+      if (e.cert && last && last.certs) last.certs.push(e.cert); else rows.push(e.cert ? { certs: [e.cert] } : { work: e.work });
+    });
+    return '<div class="dna"><div class="axis" aria-hidden="true"></div><ol>' + rows.map(function (x) {
+      if (x.work) { var j = x.work; return '<li class="ev work" data-enter="ev"><div class="when">' + esc(j.when) + "</div><h3>" + esc(j.role) + '</h3><div class="org">' + esc(j.org) + (j.type ? " <span>&middot; " + esc(j.type) + "</span>" : "") + "</div><ul>" + (j.points || []).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></li>"; }
+      return '<li class="ev learn" data-enter="ev">' + x.certs.map(function (c) { return "<p><span>" + esc(c.date) + "</span><b>" + esc(c.name) + "</b></p>"; }).join("") + "</li>";
+    }).join("") + (CD.next ? '<li class="ev work next" data-enter="ev"><div class="when">Next</div><h3>' + esc(CD.next.role) + '</h3><div class="org">' + esc(CD.next.note) + '</div><a class="btn small primary" href="/contact" data-sec="contact">Contact me</a></li>' : "") + "</ol></div>";
+  }
+  // The certificates themselves, passing one by one.
+  function certCard(x, cls) {
+    var w = x.w || 1100, h = x.h || 850, inner = x.img ? '<img src="' + esc(x.img) + '" width="' + w + '" height="' + h + '" alt="' + esc(x.name + ", " + x.issuer + (x.date ? ", " + x.date : "")) + '" loading="lazy" decoding="async">' : '<span class="plate"><b>' + esc(x.name) + "</b>" + esc(x.issuer) + "</span>";
+    return '<a class="' + cls + '" style="--r:' + (w / h).toFixed(4) + ";--mw:" + w + 'px" data-by="' + esc(x.issuer) + '" href="' + esc(safeUrl(x.verify) || safeUrl("/" + (x.img || ""))) + '" target="_blank" rel="noopener noreferrer">' + inner + "</a>";
+  }
+  function flow() {
+    var c = CD.certs || [];
+    return '<div class="flow tall" style="--n:' + c.length + '"><div class="pin"><div class="ring">' + c.map(function (x) { return certCard(x, "cf"); }).join("") + '</div><p class="flow-cap" aria-hidden="true"><b></b><span></span></p></div></div>';
+  }
+  // Everything else I learned: two rows that slide past each other as the page scrolls.
+  function rails() {
+    var c = CD.paths || [], half = Math.ceil(c.length / 2);
+    return '<div class="rails tall"><div class="pin"><div>' + [c.slice(0, half), c.slice(half)].map(function (row) {
+      return '<div class="rail">' + row.map(function (x) { return certCard(x, "rc"); }).join("") + "</div>";
+    }).join("") + "</div></div></div>";
+  }
+  // A project whose inputs are sheets that line up and become the real report.
+  function layered(p, i) {
+    var shot = p.id === "soltriage" ? (p.images || [])[1] || (p.images || [])[0] : (p.images || [])[0];
+    var plinks = (p.links || []).slice(0, i ? 1 : 3).map(function (l, k) { return a(l.url, esc(l.label) + (k === 0 ? " " + ARROW : ""), "btn small" + (k === 0 ? " primary" : "")); }).join("") +
+      '<a class="btn small" href="/project/' + esc(p.id) + '">Project page</a>';
+    function code(who, id, time) {
+      return '<div class="sheet code"><b>' + who + "'s response</b><pre>{\n  <s>\"owner\": \"alice\"</s>,\n  <s>\"secret\": \"alice-private-secret\"</s>,\n  <s>\"book_title\": \"alicebook\"</s>,\n  <i>\"request_id\": \"" + id + "\"</i>,\n  <i>\"served_at\": \"" + time + "\"</i>\n}</pre></div>";
+    }
+    var sheets = { noisediff: [code("Bob", "c07d5e91", "10:41:09"), code("Alice", "8f2c41d0", "10:41:07"), "The code sheets are a simplified example: the fields that change on their own are noise, what is left is the leak. The last sheet is a real NoiseDiff report."],
+      soltriage: ['<div class="sheet eng"><b>Mythril</b><strong>91</strong><span>of 207 known bugs caught alone</span></div>', '<div class="sheet eng"><b>Slither</b><strong>113</strong><span>of 207 known bugs caught alone</span></div>', "SmartBugs Curated, 143 contracts: 132 of 207 known bugs caught with both engines. The last sheet is a real SolTriage report."] }[p.id] || ["", "", shot && shot.cap || ""];
+    return '<div class="lay' + (i ? " flip" : " tall") + '"><div class="pin"><div class="w"><div class="info"><div class="pills">' + pill(p.kind + (p.status ? " · " + p.status : ""), "good") + pill("MIT") + "</div><h3>" + esc(p.name) + '</h3><p class="sum">' + esc(p.summary) + "</p>" +
+      (p.facts ? '<div class="facts3">' + p.facts.map(function (f) { return "<div><b>" + esc(f.n) + "</b><span>" + esc(f.l) + "</span></div>"; }).join("") + "</div>" : "") + '<div class="btns">' + plinks + "</div></div>" +
+      (shot ? '<figure class="stage"><div class="stack" style="aspect-ratio:' + shot.w + "/" + shot.h + ";max-width:calc(66vh * " + (shot.w / shot.h).toFixed(3) + ')"><div class="sheet real"><img src="' + esc(shot.src) + '"' + dims(shot) + ' alt="' + esc(shot.alt || "") + '"></div>' + sheets[0] + sheets[1] + "</div><figcaption>" + esc(sheets[2]) + "</figcaption></figure>" : "") + "</div></div></div>";
+  }
   function home() {
     var day = dayNumber();
     var links = (P.links || []).map(function (l) { return a(l.url, esc(l.label)); }).join("");
-    var proj = (CD.projects || [])[0];
     var labs = CD.labs || [], feat = labs.filter(function (l) { return l.featured; }).slice(0, 3);
     var wu = CD.writeups || [];
     var log = (CD.log || []).slice().sort(function (x, y) { return y.day - x.day; });
 
     var h = "";
     /* hero */
-    h += '<section class="hero" id="top"><div class="scan" aria-hidden="true"></div><div class="w"><div class="hero-copy">' +
+    h += '<canvas class="blocks" aria-hidden="true"></canvas>' + thread();
+    h += '<section class="hero tall" id="top"><div class="pin"><div class="w"><div class="hero-copy">' +
       '<span class="tag live"><i class="pulse"></i>&gt;_ ' + esc(P.status || "") + "</span>" +
-      "<h1>" + esc(P.name || "") + "</h1>" +
-      '<div class="role"><span id="typed">' + esc(P.role || "") + '</span><span class="caret"></span></div>' +
+      "<h1>" + String(P.name || "").split(" ").map(function (w) { return redact(esc(w)); }).join(" ") + "</h1>" +
+      '<div class="role"><span id="role">' + esc(P.role || "") + "</span></div>" +
       '<p class="lead">' + esc(P.lead || "") + "</p>" +
       '<div class="btns"><a class="btn primary" href="/projects" data-sec="projects">See my work ' + ARROW + '</a><a class="btn" href="/report">Sample pentest report</a><a class="btn" href="/contact" data-sec="contact">Contact me</a></div>' +
-      '<div class="hlinks">' + links + "</div></div>" +
-      '<div class="term" aria-hidden="true"><div class="tbar"><i></i><i></i><i></i><span>' + esc((P.handle || "rahimsec").toLowerCase()) + '@portfolio:~</span></div><div class="tbody" id="term"></div></div>' +
-      "</div></section>";
+      '<div class="hlinks">' + links + '</div></div><div class="lock-slot" aria-hidden="true"></div></div></div></section>';
 
-    /* number strip */
-    h += '<section class="strip" aria-label="Key numbers"><div class="w">' + (CD.stats || []).map(function (s) {
-      return '<div class="st"><b>' + esc(s.n) + "</b><span>" + esc(s.l) + "</span></div>";
-    }).join("") + "</div></section>";
+    h += done();
 
     /* 01 about */
     h += '<section class="sec" id="about"><div class="w">' + sh("about", "01", "Who I am", "Penetration tester at CodemanBD and freelance on Upwork. I care about findings a developer can actually reproduce and fix.") +
-      '<div class="about"><div class="card bio reveal">' + (P.about || []).map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>" +
-      '<div class="card facts reveal">' + (P.facts || []).map(function (f) { return '<div class="kv"><span>' + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div></div></div></section>";
+      '<div class="about"><div class="card bio">' + (P.about || []).map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>" +
+      '<div class="card facts">' + (P.facts || []).map(function (f) { return '<div class="kv"><span>' + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div></div></div></section>";
 
     /* 02 experience */
-    h += '<section class="sec" id="experience"><div class="w">' + sh("experience", "02", "Where I've worked", "Client work first. Every number here matches my LinkedIn and resume.") +
-      '<div class="tl">' + (CD.experience || []).map(function (j) {
-        return '<div class="job reveal' + (j.now ? " now" : "") + '"><div class="when">' + esc(j.when) + "</div><h3>" + esc(j.role) + '</h3><div class="org">' + esc(j.org) + (j.type ? " <span>&middot; " + esc(j.type) + "</span>" : "") +
-          "</div><ul>" + (j.points || []).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul></div>";
-      }).join("") + "</div></div></section>";
+    h += '<section class="sec helix" id="experience"><div class="w">' + sh("experience", "02", "How I got here", "Two strands, oldest first: the work, and what I learned along the way.") + strands() + "</div></section>";
 
     /* 03 projects */
     h += '<section class="sec" id="projects"><div class="w">' + sh("projects", "03", "What I've built", "Tools I built to solve problems I kept hitting in real tests, tested in the open, with their limits written down.");
-    if (proj) {
-      var shot = (proj.images || [])[0];
-      var plinks = (proj.links || []).slice(0, 3).map(function (l, i) { return a(l.url, esc(l.label) + (i === 0 ? " " + ARROW : ""), "btn small" + (i === 0 ? " primary" : "")); }).join("") +
-        '<a class="btn small" href="/project/' + esc(proj.id) + '">Project page</a>';
-      h += '<div class="card proj reveal"><div><div class="pills">' + pill(proj.kind + (proj.status ? " · " + proj.status : ""), "good") + (proj.tags || []).slice(0, 1).map(function (t) { return pill(t); }).join("") + pill("MIT") +
-        "</div><h3>" + esc(proj.name) + '</h3><p class="sum">' + esc(proj.summary) + "</p>" +
-        (proj.facts ? '<div class="facts3">' + proj.facts.map(function (f) { return "<div><b>" + esc(f.n) + "</b><span>" + esc(f.l) + "</span></div>"; }).join("") + "</div>" : "") +
-        '<div class="btns">' + plinks + "</div></div>" +
-        (shot ? '<figure class="shot"><img src="' + esc(shot.src) + '"' + dims(shot) + ' alt="' + esc(shot.alt || "") + '" loading="lazy"><figcaption>' + esc(shot.cap || "") + "</figcaption></figure>" : "") + "</div>";
-    }
-    (CD.projects || []).slice(1).forEach(function (p) {
-      var first = (p.links || [])[0];
-      h += '<div class="card small-proj reveal"><div><div class="pills">' + pill(p.kind, "accent") + (p.tags || []).slice(1, 4).map(function (t) { return pill(t); }).join("") +
-        "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.summary) + '</p></div><div class="btns"><a class="btn small" href="/project/' + esc(p.id) + '">Details</a>' + (first ? a(first.url, esc(first.label) + " " + ARROW, "btn small") : "") + "</div></div>";
-    });
+    h += "</div>";
+    (CD.projects || []).forEach(function (p, i) { h += layered(p, i); });
+    h += "<div>";
     h += "</div></section>";
 
     /* 04 work samples */
     h += '<section class="sec" id="samples"><div class="w">' + sh("work samples", "04", "Read my actual work", "Full documents, not summaries. The client report is sanitised and shared with the client's permission.") +
-      '<div class="grid c3">' + (CD.samples || []).map(function (s) {
+      '<div class="grid c3" data-enter="pages">' + (CD.samples || []).map(function (s) {
         var href = s.page || s.url;
-        return '<a class="card doc reveal" href="' + esc(safeUrl(href)) + '"' + ext(href) + '><div class="thumb"><img src="' + esc(s.thumb) + '" width="620" height="877" alt="" loading="lazy"></div><div class="body">' + pill(s.kind, "good") +
+        return '<a class="card doc" href="' + esc(safeUrl(href)) + '"' + ext(href) + '><div class="thumb"><img src="' + esc(s.thumb) + '" width="620" height="877" alt="" loading="lazy"></div><div class="body">' + pill(s.kind, "good") +
           "<h3>" + esc(s.title) + "</h3><p>" + esc(s.desc) + '</p><div class="row"><span>' + esc(s.meta) + "</span><b>Open " + ARROW + "</b></div></div></a>";
       }).join("") + "</div></div></section>";
 
     /* 05 write-ups */
     h += '<section class="sec" id="writeups"><div class="w">' + sh("write-ups", "05", "What I've written", "Step-by-step write-ups of labs I solved. Most are broken access control, the same class of bug NoiseDiff tests for.") +
-      '<div class="reveal" id="wu-home">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div>" +
+      '<div id="wu-home">' + filterBar(wu, "platform", "Filter write-ups") + '<div class="wl">' + wu.map(writeupRow).join("") + "</div></div>" +
       (wu.length > 5 ? '<p class="more">' + wu.length + ' write-ups in total &middot; <a href="/writeups/all">See all write-ups ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 06 labs */
     var rest = labs.length - feat.length;
     h += '<section class="sec" id="labs"><div class="w">' + sh("labs", "06", "Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
-      thmStrip() + '<div class="grid c3">' + feat.map(labCard).join("") + "</div>" +
+      thmStrip() + '<div class="grid c3" data-enter>' + feat.map(labCard).join("") + "</div>" +
       (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="/labs/all">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 07 skills */
     h += '<section class="sec" id="skills"><div class="w">' + sh("skills", "07", "Toolkit", "Green is proven by client work or a certificate. Blue is used in labs and projects. Amber is what I'm learning now. Grey is planned.") +
-      '<div class="legend reveal">' + pill("Proven", "good") + pill("Used", "accent") + pill("Learning", "amber") + pill("Planned") + "</div>" +
-      '<div class="grid c3">' + (CD.skills || []).map(function (g) {
-        return '<div class="card sk reveal"><h3>' + esc(g.group) + '</h3><div class="chips">' + g.items.map(function (i) {
+      '<div class="legend" role="group" aria-label="Highlight skills by level">' + [["Proven", "good"], ["Used", "accent"], ["Learning", "amber"], ["Planned", "plan"]].map(function (x) {
+        return '<button type="button" class="pill ' + x[1] + '" data-lv="' + x[0] + '" aria-pressed="false">' + x[0] + "</button>";
+      }).join("") + "</div>" +
+      '<div class="grid c3" id="sk">' + (CD.skills || []).map(function (g) {
+        return '<div class="card sk"><h3>' + esc(g.group) + '</h3><div class="chips">' + g.items.map(function (i) {
           var tone = { Proven: "good", Used: "accent", Learning: "amber" }[i.status] || "";
-          return '<span class="pill' + (tone ? " " + tone : "") + '" title="' + esc(i.status + (i.note ? ": " + i.note : "")) + '">' + esc(i.name) + "</span>";
+          return '<span class="pill' + (tone ? " " + tone : "") + '" data-lv="' + esc(i.status) + '" title="' + esc(i.status + (i.note ? ": " + i.note : "")) + '">' + esc(i.name) + "</span>";
         }).join("") + "</div></div>";
       }).join("") + "</div></div></section>";
 
     /* 08 certifications */
-    h += '<section class="sec" id="certifications"><div class="w">' + sh("certifications", "08", "Credentials", "Every certification links to the issuer\'s own verification page, with its credential ID, so you can check it in one click.") +
-      '<div class="grid c5">' + (CD.certs || []).map(function (c) {
-        return '<div class="card cert reveal"><div class="seal">' + SHIELD + "</div><h3>" + esc(c.name) + '</h3><div class="kvs">' +
-          '<div class="kv"><span>Issuer</span><b>' + esc(c.issuer || "—") + "</b></div>" +
-          (c.date ? '<div class="kv"><span>Date</span><b>' + esc(c.date) + "</b></div>" : "") +
-          (c.id ? '<div class="kv cid"><span>Credential ID</span><b>' + esc(c.id) + "</b></div>" : "") +
-          (c.verify ? '<div class="kv"><span>Verify</span><b>' + a(c.verify, "Check &nearr;") + "</b></div>" : "") + "</div></div>";
-      }).join("") + "</div></div></section>";
+    h += '<section class="sec" id="certifications"><div class="w">' + sh("certifications", "08", "Industry certifications", "From EC-Council and AWS. Each one opens the issuer's own verification page.") + "</div>" + flow() + "</section>";
+
+    /* 09 guided learning */
+    h += '<section class="sec" id="learning"><div class="w">' + sh("learning", "09", "Guided learning and pathways", "Courses, learning paths and a CTF: the practice behind the work.") + "</div>" + rails() + "</section>";
 
     /* 09 journey */
-    h += '<section class="sec" id="journey"><div class="w">' + sh("journey", "09", "Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
-      '<div class="jr"><div class="card prog reveal"><b>Day ' + day + "<small>/90</small></b>" + '<div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div>' +
+    h += '<section class="sec" id="journey"><div class="w">' + sh("journey", "10", "Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
+      '<div class="jr" data-enter="bar"><div class="card prog"><b>Day ' + day + "<small>/90</small></b>" + '<div class="bar"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div>' +
       "<p>Started " + esc(fmtDate(P.startDate)) + '. Every day is also posted on LinkedIn.</p><a class="btn" href="/journey/log">Open the full log ' + ARROW + "</a></div>" +
-      '<div class="card reveal">' + log.slice(0, 3).map(function (e) {
+      '<div class="card">' + log.slice(0, 3).map(function (e) {
         return '<div class="ent"><div class="d">Day ' + e.day + "<small>" + esc(shortDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><p>" + esc(clip((e.did || [])[0], 190)) + "</p></div></div>";
       }).join("") + "</div></div></div></section>";
 
     /* contact */
-    h += '<section class="contact" id="contact"><div class="w"><div class="reveal"><span class="tag">&gt;_ contact</span><h2>Hiring a pentester, or shipping something that needs <em>testing?</em></h2>' +
+    h += '<section class="contact" id="contact"><div class="w"><div><div data-enter="lift"><span class="tag">&gt;_ contact</span><h2>Hiring a pentester, or shipping something that needs <em>' + redact("testing?") + "</em></h2>" +
       "<p>Full-time penetration testing and AppSec roles, or a web app, API or SaaS product to test before it ships.</p></div>" +
-      '<div class="cl reveal">' + a("mailto:" + P.email, "<span>Email</span><b>" + esc(P.email) + "</b>") +
+      '<div class="cl">' + a("mailto:" + P.email, "<span>Email</span><b>" + esc(P.email) + "</b>") +
       (P.links || []).filter(function (l) { return l.label === "LinkedIn" || l.label === "GitHub"; }).map(function (l) {
         return a(l.url, "<span>" + esc(l.label) + "</span><b>" + esc(l.url.replace(/^https?:\/\/(www\.)?/, "")) + "</b>");
       }).join("") +
-      (P.resume ? a(P.resume, "<span>Resume</span><b>Download PDF &darr;</b>") : "") + "</div></div></section>";
+      (P.resume ? a(P.resume, "<span>Resume</span><b>Download PDF &darr;</b>") : "") + '</div></div><div class="end"><div class="lock-slot" aria-hidden="true"></div><div class="orb-slot"><a class="orb" href="mailto:' + esc(P.email) + '">Email me</a></div></div></div></section>';
 
-    return h;
+    return '<div id="story">' + h + "</div>";
   }
-  function homeAfter() {
+  function homeAfter(first) {
     wireFilter(document.getElementById("wu-home"), ".wr", "data-platform", 5);
-    typeRoles();
-    runTerminal([
-      ["p", "whoami"], ["o", esc((P.handle || "").toLowerCase()) + " &mdash; " + esc((P.role || "").toLowerCase()) + ", " + esc(P.location || "")],
-      ["p", "cat focus.txt"], ["o", "web apps &nbsp;&middot;&nbsp; APIs &nbsp;&middot;&nbsp; broken access control &nbsp;&middot;&nbsp; AWS"],
-      ["p", "ls ./built"], ["o", "noisediff/ &nbsp; soltriage/"],
-      ["p", "status"], ['o', '<span class="g">available</span> &mdash; remote, hybrid or on-site']
-    ]);
+    if (first) rotateRoles();
+    levelHighlight();
+    if (!first) document.getElementById("top").classList.add("still");
+    if (window.Story) Story.start({ reduce: reduce, built: !first });
     watchSections();
   }
 
@@ -242,16 +286,16 @@
     var right = '<div class="btns">' + (p.links || []).slice(0, 1).map(function (l) { return a(l.url, esc(l.label) + " " + ARROW, "btn primary"); }).join("") + "</div>";
     var h = '<div class="w page">' + crumb([["Projects", "/projects"], [p.name]]) +
       pageHead(esc(p.kind.toLowerCase()), esc(p.name), esc(p.summary), right) + '<div class="detail"><div>';
-    if (p.why) h += '<div class="block reveal"><h2>Why I built it</h2><p>' + esc(p.why) + "</p></div>";
-    if ((p.what || []).length) h += '<div class="block reveal"><h2>What it does</h2><ul class="bullets">' + p.what.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
-    if ((p.images || []).length) h += '<div class="block reveal"><h2>Screenshots</h2><div class="figs' + (p.images.length > 1 ? " two" : "") + '">' + p.images.map(function (im) {
+    if (p.why) h += '<div class="block"><h2>Why I built it</h2><p>' + esc(p.why) + "</p></div>";
+    if ((p.what || []).length) h += '<div class="block"><h2>What it does</h2><ul class="bullets">' + p.what.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    if ((p.images || []).length) h += '<div class="block"><h2>Screenshots</h2><div class="figs' + (p.images.length > 1 ? " two" : "") + '">' + p.images.map(function (im) {
       return '<figure class="shot"><img src="' + esc(im.src) + '"' + dims(im) + ' alt="' + esc(im.alt || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
     }).join("") + "</div></div>";
-    if ((p.challenges || []).length) h += '<div class="block reveal"><h2>Challenges, and how I solved them</h2><ul class="pc">' + p.challenges.map(function (c) {
+    if ((p.challenges || []).length) h += '<div class="block"><h2>Challenges, and how I solved them</h2><ul class="pc">' + p.challenges.map(function (c) {
       return "<li><strong>" + esc(c.p) + "</strong><span>" + esc(c.f) + "</span></li>";
     }).join("") + "</ul></div>";
-    if ((p.results || []).length) h += '<div class="block reveal"><h2>What I tested, and what it found</h2><ul class="bullets">' + p.results.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
-    if ((p.limits || []).length) h += '<div class="block reveal"><h2>Honest limits</h2><ul class="bullets">' + p.limits.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    if ((p.results || []).length) h += '<div class="block"><h2>What I tested, and what it found</h2><ul class="bullets">' + p.results.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
+    if ((p.limits || []).length) h += '<div class="block"><h2>Honest limits</h2><ul class="bullets">' + p.limits.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>";
     h += "</div><aside class=\"side\"><div class=\"card\"><h3>At a glance</h3>" +
       (p.status ? '<div class="kv"><span>Version</span><b>' + esc(p.status) + "</b></div>" : "") +
       (p.started ? '<div class="kv"><span>Started</span><b>' + esc(fmtDate(p.started)) + "</b></div>" : "") +
@@ -267,7 +311,7 @@
     return '<div class="w page">' + crumb([["Labs"]]) +
       pageHead("labs", "Labs I've solved, and how", "Every lab I've written up: the target, the bug, the exact steps, the root cause and the fix. The API labs were tested with NoiseDiff and confirmed by hand.") +
       thmStrip() + '<div id="labs-all">' + filterBar(labs, "platform", "Filter labs") + '<div class="grid c3">' + labs.map(function (l) {
-        return labCard(l).replace('class="card hover lab reveal"', 'class="card hover lab reveal" data-platform="' + esc(l.platform) + '"');
+        return labCard(l).replace('class="card hover lab"', 'class="card hover lab" data-platform="' + esc(l.platform) + '"');
       }).join("") + "</div></div></div>";
   }
 
@@ -277,16 +321,16 @@
     var i = labs.indexOf(l), prev = labs[i - 1], next = labs[i + 1];
     var h = '<div class="w page">' + crumb([["Labs", "/labs/all"], [l.title]]) +
       pageHead(esc(l.platform.toLowerCase()), esc(l.title), esc(l.summary), "") + '<div class="detail"><div>' +
-      '<div class="block reveal"><h2>Target</h2><div class="tgt" style="font-size:15px;margin:0">' + esc(l.target) + "</div></div>" +
-      '<div class="block reveal"><h2>Procedure</h2><ol class="steps">' + (l.procedure || []).map(function (s) {
+      '<div class="block"><h2>Target</h2><div class="tgt" style="font-size:15px;margin:0">' + esc(l.target) + "</div></div>" +
+      '<div class="block"><h2>Procedure</h2><ol class="steps">' + (l.procedure || []).map(function (s) {
         return "<li><div><h3>" + esc(s.h) + "</h3><p>" + esc(s.p) + "</p></div></li>";
       }).join("") + "</ol></div>";
-    if ((l.images || []).length) h += '<div class="block reveal"><h2>Evidence</h2><div class="figs">' + l.images.map(function (im) {
+    if ((l.images || []).length) h += '<div class="block"><h2>Evidence</h2><div class="figs">' + l.images.map(function (im) {
       return '<figure class="shot"><img src="' + esc(im.src) + '"' + dims(im) + ' alt="' + esc(im.cap || "") + '" loading="lazy"><figcaption>' + esc(im.cap || "") + "</figcaption></figure>";
     }).join("") + "</div></div>";
-    h += '<div class="block reveal">' + (l.rootCause ? '<div class="callout"><h3>Root cause</h3><p>' + esc(l.rootCause) + "</p></div>" : "") +
+    h += '<div class="block">' + (l.rootCause ? '<div class="callout"><h3>Root cause</h3><p>' + esc(l.rootCause) + "</p></div>" : "") +
       (l.fix ? '<div class="callout"><h3>Fix</h3><p>' + esc(l.fix) + "</p></div>" : "") + "</div>" +
-      '<div class="btns reveal">' + (prev ? '<a class="btn small" href="/lab/' + esc(prev.id) + '">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
+      '<div class="btns">' + (prev ? '<a class="btn small" href="/lab/' + esc(prev.id) + '">&larr; ' + esc(clip(prev.title, 40)) + "</a>" : "") +
       (next ? '<a class="btn small" href="/lab/' + esc(next.id) + '">' + esc(clip(next.title, 40)) + " " + ARROW + "</a>" : "") + "</div>";
     h += '</div><aside class="side"><div class="card"><h3>Lab details</h3>' +
       '<div class="kv"><span>Platform</span><b>' + esc(l.platform) + '</b></div><div class="kv"><span>Bug class</span><b>' + esc(l.vuln) + "</b></div>" +
@@ -313,7 +357,7 @@
       pageHead("journey", "90 days, in public", "Day " + day + " of 90 in the " + esc(P.challenge || "") + " challenge, started " + esc(fmtDate(P.startDate)) + ". One honest entry a day, mistakes included.",
         '<div style="min-width:260px"><div class="bar" style="margin:0 0 10px"><i style="width:' + Math.round(day / 90 * 100) + '%"></i></div><span class="mono muted" style="font-size:12.5px">' + Math.round(day / 90 * 100) + "% complete</span></div>") +
       '<div class="log-list">' + log.map(function (e) {
-        return '<div class="card log-entry reveal"><div class="d">Day ' + e.day + "<small>" + esc(fmtDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><ul>" +
+        return '<div class="card log-entry"><div class="d">Day ' + e.day + "<small>" + esc(fmtDate(e.date)) + "</small></div><div><h3>" + esc(e.title) + "</h3><ul>" +
           (e.did || []).map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + '</ul><p class="note"><b>Learned:</b> ' + esc(e.learned) + " <b>Next:</b> " + esc(e.next) + "</p></div></div>";
       }).join("") + "</div></div>";
   }
@@ -324,7 +368,7 @@
     return '<div class="w page">' + crumb([["Work samples", "/samples"], ["Sample report"]]) +
       pageHead("sample report", esc(s.title || "Sample report"), "A sanitised web application and API penetration test report. All client details are removed, and the client agreed to this use. " + esc(s.desc || ""),
         '<div class="btns"><a class="btn primary" href="' + f + '" target="_blank" rel="noopener">Open PDF ' + ARROW + '</a><a class="btn" href="' + f + '" download>Download</a></div>') +
-      '<iframe class="report-frame reveal" src="' + f + '#view=FitH" title="Sanitised penetration test report"></iframe></div>';
+      '<iframe class="report-frame" src="' + f + '#view=FitH" title="Sanitised penetration test report"></iframe></div>';
   }
 
   function notFound() {
@@ -332,61 +376,147 @@
   }
 
   /* ---------- effects ---------- */
+  var EASE_OUT = "cubic-bezier(.23,1,.32,1)", EASE_IN_OUT = "cubic-bezier(.77,0,.175,1)";
   var timers = [], io = null, sio = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-  function stopFx() { timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; }
+  function stopFx() { timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; if (window.Story) Story.stop(); }
 
-  function typeRoles() {
-    var el = document.getElementById("typed"); if (!el) return;
-    var roles = ["Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"], r = 0, i = 0, del = false;
-    if (reduce) { el.textContent = roles[0]; return; }
-    (function tick() {
+  /* The role line: each role once, then it rests on the first one. */
+  function rotateRoles() {
+    var el = document.getElementById("role"); if (!el || reduce || !el.animate) return;
+    var roles = [P.role || "Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"], i = 0;
+    function swap() {
       if (!document.body.contains(el)) return;
-      var word = roles[r];
-      el.textContent = word.slice(0, i);
-      if (!del && i === word.length) { del = true; return later(tick, 1700); }
-      if (del && i === 0) { del = false; r = (r + 1) % roles.length; return later(tick, 350); }
-      i += del ? -1 : 1;
-      later(tick, del ? 28 : 70);
-    })();
+      i++;
+      el.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-55%)", opacity: 0 }], { duration: 180, easing: EASE_OUT, fill: "forwards" }).onfinish = function () {
+        el.textContent = roles[i % roles.length];
+        el.getAnimations().forEach(function (a) { a.cancel(); });
+        el.animate([{ transform: "translateY(55%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: EASE_OUT });
+        if (i < roles.length) later(swap, 2400);
+      };
+    }
+    later(swap, 4200);
   }
-  function runTerminal(lines) {
-    var box = document.getElementById("term"); if (!box) return;
-    var html = function (l) { return l[0] === "p" ? '<div><span class="g">$</span> ' + l[1] + "</div>" : '<div class="o">' + l[1] + "</div>"; };
-    if (reduce) { box.innerHTML = lines.map(html).join(""); return; }
-    var n = 0;
-    (function next() {
-      if (n >= lines.length) return;
-      var l = lines[n++];
-      if (l[0] === "o") { box.insertAdjacentHTML("beforeend", html(l)); later(next, 260); return; }
-      var div = document.createElement("div"); div.innerHTML = '<span class="g">$</span> '; box.appendChild(div);
-      var t = l[1], k = 0;
-      (function ch() { if (k <= t.length) { div.innerHTML = '<span class="g">$</span> ' + t.slice(0, k++); later(ch, 45); } else later(next, 180); })();
-    })();
+
+  /* Skills: point at a level (or press it) and only those skills stay lit. */
+  function levelHighlight() {
+    var bar = document.querySelector("#skills .legend"), box = document.getElementById("sk"); if (!bar || !box) return;
+    var held = "";
+    function light(lv) {
+      if (lv) box.setAttribute("data-lv", lv); else box.removeAttribute("data-lv");
+      box.querySelectorAll(".pill").forEach(function (p) { p.classList.toggle("off", !!lv && p.getAttribute("data-lv") !== lv); });
+    }
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      held = held === b.getAttribute("data-lv") ? "" : b.getAttribute("data-lv");
+      bar.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-lv") === held ? "true" : "false"); });
+      light(held);
+    });
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      bar.addEventListener("mouseover", function (e) { var b = e.target.closest("button"); if (b) light(b.getAttribute("data-lv")); });
+      bar.addEventListener("mouseleave", function () { light(held); });
+    }
   }
-  function reveal() {
-    var els = document.querySelectorAll(".reveal");
-    if (reduce || !("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("in"); }); return; }
+
+  /* Home page entrances: one per container, once, and only for what is still below the fold. */
+  function enter() {
+    var groups = document.querySelectorAll("[data-enter]");
+    if (reduce || !("IntersectionObserver" in window)) return;
+    var GAPS = [0, 70, 125, 165, 195, 215];
+    groups.forEach(function (g) {
+      if (g.getBoundingClientRect().top < innerHeight * 0.92) { g.classList.add("seen"); return; }
+      g.classList.add("wait");
+      if (/^$/.test(g.getAttribute("data-enter"))) Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--d", (i < 5 ? GAPS[i] : GAPS[5]) + "ms"); c.style.setProperty("--t", i); });
+    });
     io = new IntersectionObserver(function (en) {
-      en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("in"); io.unobserve(x.target); } });
-    }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
-    els.forEach(function (e, i) { e.style.transitionDelay = (i % 4) * 60 + "ms"; io.observe(e); });
+      en.forEach(function (x) {
+        if (!x.isIntersecting && x.boundingClientRect.top > 0) return;
+        io.unobserve(x.target);
+        x.target.classList.remove("wait");
+        x.target.classList.add(x.isIntersecting ? "go" : "seen");
+      });
+    }, { threshold: 0, rootMargin: "0px 0px -12% 0px" });
+    document.querySelectorAll("[data-enter].wait").forEach(function (g) { io.observe(g); });
+  }
+
+  /* One underline that travels between the menu items. */
+  var ind = null, held = 0, heldId = "";
+  function holdNav(id) {   // a click on the menu goes straight to its target, without touching every section on the way
+    held = Date.now() + 1400; heldId = id;
+    window.addEventListener("scrollend", function () {   // if the visitor stopped it half-way, show where they really are
+      held = 0; if (current !== "home") return;
+      var y = innerHeight * 0.47, at = "top";
+      SECTIONS.forEach(function (s) { var el = document.getElementById(s); if (el && el.getBoundingClientRect().top <= y) at = s; });
+      setNav(navFor(at));
+    }, { once: true });
   }
   function setNav(id) {
-    document.querySelectorAll("#nav a").forEach(function (x) {
-      var on = !!id && x.getAttribute("data-sec") === id;
-      x.classList.toggle("on", on);
-      if (on) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current");
+    if (Date.now() < held && id !== heldId) return;
+    var nav = document.getElementById("nav"), on = null;
+    nav.querySelectorAll("a").forEach(function (x) {
+      var hit = !!id && x.getAttribute("data-sec") === id;
+      x.classList.toggle("on", hit);
+      if (hit) { on = x; x.setAttribute("aria-current", "true"); } else x.removeAttribute("aria-current");
     });
+    if (!ind) { ind = document.createElement("i"); ind.className = "ind"; ind.setAttribute("aria-hidden", "true"); nav.appendChild(ind); }
+    if (!on) { ind.style.opacity = "0"; return; }
+    var fresh = ind.style.opacity !== "1";
+    if (fresh) ind.style.transition = "opacity 200ms ease";
+    ind.style.transform = "translateX(" + on.offsetLeft + "px) scaleX(" + on.offsetWidth / 100 + ")";
+    ind.style.opacity = "1";
+    if (fresh) { ind.getBoundingClientRect(); ind.style.transition = ""; }
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" });
   }
+  function navFor(id) { return id === "contact" ? "" : id === "learning" ? "certifications" : id; }
   function watchSections() {
     if (!("IntersectionObserver" in window)) return;
     sio = new IntersectionObserver(function (en) {
-      en.forEach(function (x) { if (x.isIntersecting) setNav(x.target.id === "contact" ? "" : x.target.id); });
+      en.forEach(function (x) { if (x.isIntersecting) setNav(navFor(x.target.id)); });
     }, { rootMargin: "-45% 0px -50% 0px" });
     SECTIONS.forEach(function (s) { var el = document.getElementById(s); if (el) sio.observe(el); });
     var hero = document.getElementById("top"); if (hero) sio.observe(hero);
   }
+  function placeInd() { var on = document.querySelector("#nav a.on"); if (on && ind) { ind.style.opacity = "0"; setNav(on.getAttribute("data-sec")); } }
+  window.addEventListener("resize", placeInd);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeInd);
+
+  /* Page changes. The header stays put, the page moves the way you are going, and a card's title
+     becomes the title of the page it opens. Browsers without view transitions simply switch. */
+  var here = null, moving = null;
+  function direction(page, arg, nav) {
+    if (nav && nav.back) return "back";
+    if (page === "home") return "back";
+    var list = page === "lab" ? CD.labs : page === "project" ? CD.projects : null;
+    if (list && current === page) {
+      var was = decodeURIComponent((here || "").split("/").pop());
+      return list.indexOf(byId(list, arg)) < list.indexOf(byId(list, was)) ? "back" : "in";
+    }
+    return "in";
+  }
+  function titleOf(el) { return el && el.closest ? (el.closest(".lab, .proj, .small-proj") || document.createElement("i")).querySelector("h3") : null; }
+  function onScreen(el) { if (!el) return false; var b = el.getBoundingClientRect(); return b.bottom > 80 && b.top < innerHeight; }
+  function transition(link, change, dir, detail) {
+    var root = document.documentElement;
+    if (!dir || !document.startViewTransition || document.visibilityState !== "visible") { change(); return; }
+    var from = null;
+    if (dir === "in") from = titleOf(link); else if (dir === "back") from = document.querySelector(".page-head h1");
+    if (reduce || !onScreen(from)) from = null;   // a title nobody can see has nothing to turn into
+    root.setAttribute("data-nav", reduce ? "fade" : dir);
+    if (from) from.style.viewTransitionName = "title";
+    var t = moving = document.startViewTransition(function () {
+      change();
+      if (from) from.style.viewTransitionName = "";
+      var to = null;
+      if (dir === "in") to = from && document.querySelector(".page-head h1");
+      else if (from && detail) { var card = document.querySelector('a[href="' + detail + '"]'); to = titleOf(card); if (!onScreen(to)) to = null; }
+      if (to) { to.style.viewTransitionName = "title"; }
+      t2 = to;
+    });
+    var t2 = null;
+    t.ready.catch(function () { /* skipped by a newer one */ });
+    t.finished.finally(function () { if (t2) t2.style.viewTransitionName = ""; if (from) from.style.viewTransitionName = ""; if (moving === t) { root.removeAttribute("data-nav"); moving = null; } });
+  }
+
 
   /* ---------- router ---------- */
   var current = null;
@@ -409,7 +539,7 @@
   }
   function isAppPath(path) { return parse(path).page !== "missing" || path === "/"; }
   function clean(path) { return path.length > 1 ? path.replace(/\/+$/, "") : path; }
-  function route() {
+  function route(nav) {
     // old "#..." links: turn them into the address they stand for
     var hash = decodeURIComponent(location.hash.replace(/^#/, ""));
     var path = location.pathname;
@@ -426,20 +556,30 @@
       arg = PROJECT_ALIASES[arg];
       history.replaceState(null, "", "/project/" + arg);
     }
-    if (page === "home" && current === "home") { scrollToSection(r.section); return; }
-
-    stopFx();
+    if (page === "home" && current === "home") {
+      if (nav && nav.y != null) window.scrollTo({ top: nav.y, behavior: "instant" }); else scrollToSection(r.section);
+      return;
+    }
+    var first = current === null;
+    transition(first ? null : nav && nav.from, function () { draw(r, page, arg, nav && nav.y != null ? nav.y : null, first); }, first || (nav && (nav.ua || nav.key)) ? "" : direction(page, arg, nav), here);
+    here = location.pathname;
+  }
+  function draw(r, page, arg, y, first) {
+    stopFx(); held = 0;
     var views = { home: home, project: function () { return projectPage(arg); }, labs: labsPage, lab: function () { return labPage(arg); },
       writeups: writeupsPage, journey: journeyPage, report: reportPage };
     app.innerHTML = (views[page] || notFound)();
     current = page;
     var titles = { project: (byId(CD.projects, arg) || {}).name, labs: "Labs", lab: (byId(CD.labs, arg) || {}).title, writeups: "Write-ups", journey: "Journey", report: "Sample report", missing: "Not found" };
     document.title = (titles[page] ? titles[page] + " · " : "") + (P.name || "RahimSec") + " · Penetration Tester";
-    reveal();
-    if (page === "home") { homeAfter(); scrollToSection(r.section, true); }
+    if (page === "home") {
+      homeAfter(first && !r.section);   // a direct visit to /skills goes straight there, no intro
+      if (y != null) window.scrollTo({ top: y, behavior: "instant" }); else scrollToSection(r.section, true);
+      enter();
+    }
     else {
       setNav(NAV_FOR[page] || "");
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: y || 0, behavior: "instant" });
       if (page === "labs") wireFilter(document.getElementById("labs-all"), ".lab", "data-platform", 0);
       if (page === "writeups") wireFilter(document.getElementById("wu-all"), ".wr", "data-platform", 0);
       app.focus({ preventScroll: true });
@@ -448,21 +588,31 @@
   var userMoved = false;
   ["wheel", "touchstart", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { userMoved = true; }, { passive: true }); });
   function scrollToSection(id, instant) {
-    var how = instant || reduce ? "auto" : "smooth";
-    if (!id || id === "top") { window.scrollTo({ top: 0, behavior: how }); return; }
+    var how = instant || reduce ? "instant" : "smooth";
+    if (!id || id === "top") { if (how === "smooth") { holdNav("top"); setNav("top"); } window.scrollTo({ top: 0, behavior: how }); return; }
     var el = document.getElementById(id); if (!el) return;
-    el.querySelectorAll(".reveal").forEach(function (e) { e.classList.add("in"); });
+    if (how === "smooth") holdNav(id);
     el.scrollIntoView({ behavior: how, block: "start" });
     setNav(id);
     if (instant) {
       // fonts and images can still move things a little after the first paint: line up again, unless the visitor has scrolled
       userMoved = false;
-      var again = function () { if (!userMoved && document.getElementById(id) === el) el.scrollIntoView({ block: "start" }); };
+      var again = function () { if (!userMoved && document.getElementById(id) === el) el.scrollIntoView({ block: "start", behavior: "instant" }); };
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
       window.addEventListener("load", again, { once: true });
       later(again, 400);
     }
   }
+
+  /* While a page is sliding in, the browser sends clicks to nothing. Finish the slide and pass the click on. */
+  var caught = false;
+  document.addEventListener("pointerdown", function () { caught = !!moving; if (moving) moving.skipTransition(); }, true);
+  document.addEventListener("click", function (e) {
+    if (!caught) return; caught = false;
+    if (e.target !== document.documentElement) return;
+    var el = document.elementFromPoint(e.clientX, e.clientY), hit = el && el.closest("a[href], button");
+    if (hit) hit.click();
+  });
 
   /* Links inside the site change the page without reloading, and never add "#" to the address. */
   document.addEventListener("click", function (e) {
@@ -475,12 +625,14 @@
     var path = clean(url.pathname);
     if (!isAppPath(path)) return;
     e.preventDefault();
-    if (path !== location.pathname) history.pushState(null, "", path);
-    else if (current === "home") { scrollToSection(parse(path).section); return; }
-    route();
+    if (path !== location.pathname) {
+      history.replaceState({ y: window.scrollY }, "");   // so Back returns to this exact place
+      history.pushState(null, "", path);
+    } else if (current === "home") { scrollToSection(parse(path).section); return; }
+    route({ from: link, key: e.detail === 0 });
   });
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  window.addEventListener("popstate", route);
-  window.addEventListener("hashchange", route);
+  window.addEventListener("popstate", function (e) { route({ back: true, y: e.state && e.state.y != null ? e.state.y : null, ua: e.hasUAVisualTransition }); });
+  window.addEventListener("hashchange", function () { route(); });
   route();
 })();

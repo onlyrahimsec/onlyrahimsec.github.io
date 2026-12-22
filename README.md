@@ -10,15 +10,17 @@ A static site with no build step. Everything you see comes from the files in `da
 
 | Section | Where the content lives |
 |---|---|
-| Hero, about, quick facts, number strip | `data/profile.js` (`CD.profile`, `CD.stats`) |
-| Experience timeline | `data/profile.js` (`CD.experience`) |
+| Hero, about, quick facts | `data/profile.js` (`CD.profile`) |
+| "What I've done so far": the numbers the blocks spell | `data/profile.js` (`CD.done`) |
+| Experience helix: work on one side, certificates on the other, oldest first | `data/profile.js` (`CD.experience`, `CD.next`; certificates come from the two lists below) |
 | Projects, and a page per project | `data/projects.js` |
 | Work samples (report, case study, guide) | `data/samples.js`, covers in `assets/samples/` |
 | Write-ups | `data/writeups.js` |
 | Labs, and a page per lab with the full procedure | `data/labs.js`, screenshots in `assets/labs/` |
 | TryHackMe numbers | `data/profile.js` (`CD.thm`) |
 | Skills | `data/skills.js` |
-| Certifications, with verify links | `data/profile.js` (`CD.certs`) |
+| Industry certifications (big gallery) | `data/profile.js` (`CD.certs`), pictures in `assets/certs/` |
+| Guided learning, pathways and CTFs (two moving rows) | `data/profile.js` (`CD.paths`), pictures in `assets/certs/` |
 | 90-day journey and the full log | `data/log.js` |
 | Sanitised sample pentest report | `assets/sample-report/` |
 
@@ -45,9 +47,15 @@ Old links still work: `Rahimsec_Career_Dashboard/` sends the old dashboard addre
 - **New day in the challenge:** add an entry at the end of `data/log.js`.
 - **New lab:** copy an entry in `data/labs.js`, give it a new `id`, fill in `steps` (short) and `procedure` (full). Put screenshots in `assets/labs/`. Set `featured: true` to show it on the home page (keep it to three). Then run `python tools/build_pages.py`.
 - **New write-up:** add a line at the top of `data/writeups.js`. If it belongs to a lab, add `lab: "<lab id>"`.
-- **Verify link for a certificate:** set `verify` in `data/profile.js` (`CD.certs`). The Verify row appears by itself.
+- **New certificate:** put the picture in `assets/certs/` (WebP or JPG, about 1200 px wide), then add an entry to `CD.certs` (industry) or `CD.paths` (everything else) in `data/profile.js` with `img`, `w` and `h`. It joins the gallery and the experience helix by itself. Without a `verify` link, a click opens the picture.
+- **A new number:** change `n` in `CD.done`. The blocks spell any short text (up to 3 characters looks best).
+- **After changing a script, a style or a data file:** raise the `?v=` number in `index.html` and run `python tools/build_pages.py`, so returning visitors get the new files at once.
 - **Resume button:** put the PDF in `assets/resume/` and set `resume` in `data/profile.js`. While it is empty, the button is hidden.
 - **TryHackMe link:** add it to `links` in `data/profile.js`.
+
+## Motion
+
+`assets/story.js` draws the 3D blocks (WebGL2, no library, about 10 KB compressed) and everything that follows the scroll. `assets/app.js` starts and stops it. With "reduce motion" turned on in the system, or without WebGL, the page shows the same content without the movement.
 
 ## Run locally
 
