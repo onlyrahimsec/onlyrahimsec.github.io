@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <title>RahimSec</title>
-  <rect width="64" height="64" rx="14" fill="#000"/>
-  <path d="M20 29V21a12 12 0 0 1 24 0v8" fill="none" stroke="#e11d0c" stroke-width="5"/>
-  <rect x="13.5" y="28.5" width="37" height="27" rx="5" fill="none" stroke="#e11d0c" stroke-width="4.5"/>
-  <path d="M26 50V34.5h9.5a5.4 5.4 0 0 1 0 10.8H26M34.5 45.3L40 50.5" fill="none" stroke="#fff" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="64" height="64"><title>RahimSec</title><rect width="512" height="512" rx="80" fill="#000"/><g transform="translate(85.90 25.38) scale(0.45000)"><g fill="#AFFF00" stroke="#AFFF00" stroke-width="31" stroke-linejoin="round"><path d="M82 411V315A296 296 0 0 1 674 315V411H581V315A203 203 0 0 0 175 315V411Z"/><path d="M16 722H109V812A103 103 0 0 0 212 915H254V1008H212A196 196 0 0 1 16 812Z"/><path d="M312 1008V915H544A103 103 0 0 0 647 812C647 752 590 716 503 672L543 602C590 622 622 640 647 664V510A46.5 46.5 0 0 1 740 510V812A196 196 0 0 1 544 1008Z"/></g><path d="M47 452H350A131.5 131.5 0 0 1 379 712L484 870H376L271 719H182V634H350A50.5 50.5 0 0 0 350 533H47A40.5 40.5 0 0 1 47 452Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/></g></svg>
