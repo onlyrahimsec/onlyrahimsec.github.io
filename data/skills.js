@@ -28,7 +28,7 @@ CD.skills = [
   ]},
   { group: "Web3 and AI security", items: [
     { name: "Smart contract analysis (Slither, Mythril)", status: "Used", note: "SolTriage, my open-source triage tool, benchmarked on SmartBugs Curated" },
-    { name: "AI security", status: "Learning", note: "TryHackMe AI Security scholarship, Global Top 100" }
+    { name: "AI security", status: "Learning", note: "Community Vote Winner, #39 of the global Top 100 in TryHackMe's AI Security L1 community vote" }
   ]},
   { group: "Planned", items: [
     { name: "Burp Suite Certified Practitioner (BSCP)", status: "Planned", note: "Goal; PortSwigger Academy practice" },
