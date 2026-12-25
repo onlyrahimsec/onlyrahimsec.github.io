@@ -1,6 +1,6 @@
-/* The home page story. One set of blocks, four pictures: the RahimSec lock, the numbers I have reached,
-   the two strands of my experience, and the lock again at the end.
-   No library: a small WebGL2 renderer for the blocks, SVG for the thread, CSS for everything else.
+/* The home page story. One set of blocks, three pictures: the RahimSec lock, the two strands of
+   my experience, and the lock again at the end.
+   No library: a small WebGL2 renderer for the blocks, CSS for everything else.
    app.js calls Story.start() after it has drawn the home page, and Story.stop() before it leaves it. */
 (function () {
   "use strict";
@@ -61,7 +61,7 @@
       var c = MARK[y][x]; if (c === ".") continue;
       for (z = 0; z < 2; z++) list.push({ lx: x - (COLS - 1) / 2, ly: (ROWS - 1) / 2 - y, lz: z - 0.5, part: c });
     }
-    // a shuffled queue: the numbers and the strands take as many blocks as they need, the rest drift as dust
+    // a shuffled queue: the strands take as many blocks as they need, the rest drift as dust
     var queue = list.map(function (_, k) { return k; });
     for (i = queue.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = queue[i]; queue[i] = queue[j]; queue[j] = t; }
     queue.forEach(function (at, k) { list[at].q = k; });
@@ -71,28 +71,6 @@
       b.d = clamp((b.ly + ROWS / 2) / ROWS * 0.6 + r() * 0.4);
     });
     return list;
-  }
-
-  // Any short text as blocks: drawn once on a small hidden canvas, then read back cell by cell.
-  function spell(text, most, R) {
-    R = R || 17;
-    var px = 8, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), size = R * px / 0.7, x = 0, cells = [], rand = rng(text.length * 91 + 7);
-    c.width = 900; c.height = (R + 4) * px; g.font = "800 " + size + "px Poppins, sans-serif"; g.textBaseline = "alphabetic";
-    text.split("").forEach(function (ch) {
-      var w = Math.ceil(g.measureText(ch).width / px) , i, j;
-      g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#fff"; g.fillText(ch, 0, (R + 1) * px);
-      var d = g.getImageData(0, 0, (w + 1) * px, c.height).data, W = (w + 1) * px;
-      for (j = 0; j < R + 4; j++) for (i = 0; i <= w; i++) {
-        var sum = 0, a, b;
-        for (b = 1; b < px; b += 2) for (a = 1; a < px; a += 2) sum += d[((j * px + b) * W + i * px + a) * 4];
-        if (sum / 16 > 120) for (a = 0; a < 2; a++) cells.push([x + i, R / 2 + 0.5 - j, a - 0.5, /[0-9.]/.test(ch) ? 0 : 1]);
-      }
-      x += w + 0.5;
-    });
-    if (cells.length > most && R > 9) return spell(text, most, R - 1);      // too wide for the blocks we have: write it a little smaller
-    cells.forEach(function (p) { p[0] -= x / 2; p[4] = p[0] + rand() * 9; });
-    cells.sort(function (a, b) { return a[4] - b[4]; });      // left goes to left, so one number melts into the next
-    return { cells: cells, w: x };
   }
 
   /* ---------- renderer: one unit cube, drawn many times ---------- */
@@ -158,17 +136,13 @@
     var home = document.getElementById("story"); if (!home) return;
     var $ = function (s) { return home.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(home.querySelectorAll(s)); };
     if (opts.reduce) home.classList.add("calm");
-    var canvas = $(".blocks"), svg = $(".thread"), blocks = build(), gfx = null;
+    var canvas = $(".blocks"), blocks = build(), gfx = null;
     try { gfx = Renderer(canvas, blocks.length); } catch (e) { gfx = null; }
     if (!gfx) home.classList.add("noblocks");
 
-    var hero = $(".hero"), heroSlot = $(".hero .lock-slot"), done = $(".done"), count = $(".count"), dna = $(".dna"), axis = $(".axis"), events = $$(".ev"), contact = $(".contact"), endSlot = $(".contact .lock-slot"),
-      orb = $(".orb"), settle = $$(".settle > span"), steps = $$(".step"), fill = $(".steps .fill"), track = $(".track"), stacks = $$(".stack"), flow = $(".flow"), cards = $$(".cf"), cap = $(".flow-cap"), rails = $(".rails"), rows = $$(".rail"),
-      line = $(".thread .drop"), dot = $(".thread .dot"), period = $(".done .stop"), words = [], widest = 1;
-    function letters() { words = steps.map(function (x) { return spell(x.getAttribute("data-n"), blocks.length - 20); }); widest = Math.max.apply(null, words.map(function (w) { return w.w; }).concat(1)); }
-    letters();
-    if (document.fonts && document.fonts.load) document.fonts.load("800 40px Poppins", "0123456789+%#").then(letters);
-    var W = 0, H = 0, TOP = 72, CH = 0, dist = 0, small = false, raf = 0, t0 = performance.now(), last = t0, sy = window.scrollY, px = 0, py = 0, tx = 0, ty = 0, swing = 0, swingV = 0, prevSy = sy;
+    var hero = $(".hero"), heroSlot = $(".hero .lock-slot"), dna = $(".dna"), axis = $(".axis"), events = $$(".ev"), contact = $(".contact"), endSlot = $(".contact .lock-slot"),
+      orb = $(".orb"), stacks = $$(".stack"), flow = $(".flow"), cards = $$(".cf"), cap = $(".flow-cap"), rails = $(".rails"), rows = $$(".rail");
+    var W = 0, H = 0, TOP = 72, CH = 0, dist = 0, small = false, raf = 0, t0 = performance.now(), last = t0, sy = window.scrollY, px = 0, py = 0, tx = 0, ty = 0;
     var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     function measure() {
@@ -176,7 +150,6 @@
       if (w === W && h === CH) return;
       W = w; CH = h; H = innerHeight; TOP = document.querySelector(".top").offsetHeight; small = W < 760; dist = Math.max(900, CH * 1.9);
       if (gfx) gfx.size(W, CH, Math.min(window.devicePixelRatio || 1, 1.75));
-      svg.setAttribute("viewBox", "0 0 " + W + " " + CH);
     }
     function onMove(e) { tx = e.clientX / W * 2 - 1; ty = e.clientY / CH * 2 - 1; }
 
@@ -196,24 +169,15 @@
       // how far a tall section has been scrolled through while its content is pinned
       var through = function (r) { return clamp((TOP - lag - r.y) / Math.max(1, r.h - (H - TOP))); };
 
-      var bh = box(hero), bd = box(done), bx = box(dna), bc = box(contact), be = box(endSlot);
+      var bh = box(hero), bx = box(dna), bc = box(contact), be = box(endSlot);
       var made = opts.reduce || opts.built ? 1 : clamp((time - 0.1) / 1.9);
       var hp = through(bh), leave = clamp((TOP - lag - bh.y - (bh.h - H + TOP)) / (H * 0.8));
       var open = inOut(span(hp, 0.05, 0.6)) , break_ = Math.max(span(hp, 0.62, 1) * 0.5, leave * 0.5 + (leave > 0 ? 0.5 : 0));
-      var in0 = clamp((H - bd.y - lag) / (H - TOP)), dp = through(bd), gone = clamp((TOP - lag - bd.y - (bd.h - H + TOP)) / (H * 0.6));
       var end = opts.reduce ? 1 : clamp((H - be.y - lag) / (be.h * 1.1));
 
-      var act = bc.y < H ? "end" : bx.y < H * 1.05 && bx.b > 0 ? "dna" : in0 > 0 && gone < 1 ? "done" : bh.b > 0 ? "hero" : "none";
+      var act = bc.y < H ? "end" : bx.y < H * 1.05 && bx.b > 0 ? "dna" : bh.b > 0 ? "hero" : "none";
       if (act === "end") open = 1 - inOut(span(end, 0.72, 1));      // and it locks again
-      if (opts.reduce) { open = 0; break_ = 0; if (act === "done" || act === "dna") act = "none"; }
-
-      /* a title that falls into place, word by word */
-      settle.forEach(function (w) {
-        var par = w.parentNode, r = par.getBoundingClientRect();
-        if (r.top > H * 1.6 || r.bottom < -H) return;
-        var k = +w.getAttribute("data-k"), q = opts.reduce ? 1 : par.closest(".pin") ? clamp((H * 1.0 - (par.closest(".tall").getBoundingClientRect().top + lag)) / (H * 1.12)) : clamp((H - r.top - lag) / (H * 0.62));
-        w.style.transform = "translateY(" + ((1 - out(q)) * k * H).toFixed(1) + "px)";
-      });
+      if (opts.reduce) { open = 0; break_ = 0; if (act === "dna") act = "none"; }
 
       /* exploded sheets that flatten into one report */
       if (!opts.reduce) stacks.forEach(function (st) {
@@ -260,18 +224,12 @@
       }
 
       /* ---------- blocks ---------- */
-      var slot = null, size, cx, cy, unit = 0, n = 0, i, a, b, turnYaw = 0, turnPitch = 0;
+      var slot = null, size, cx, cy, n = 0, i, a, b, turnYaw = 0, turnPitch = 0;
       if (act === "hero" || act === "end") {
         slot = box(act === "hero" ? heroSlot : endSlot);
         size = Math.min(slot.h / (ROWS + 5), slot.w / (COLS + 1)); cx = slot.x + slot.w / 2 - W / 2; cy = CH / 2 - (slot.y + slot.h / 2) - size * 1.6;
         turnYaw = -0.42 + Math.sin(time * 0.5) * 0.07 + px * 0.3 + (act === "hero" ? hp * 0.55 : (1 - end) * -0.9); turnPitch = 0.1 + Math.sin(time * 0.37) * 0.03 + py * 0.14;
         if (opts.reduce) { turnYaw = -0.4; turnPitch = 0.1; }
-      }
-      // which number is standing, and how far it has melted into the next one
-      var N = steps.length, sd = dp * N * 0.999, cur = Math.min(N - 1, Math.floor(sd)), melt = cur < N - 1 ? span(sd - cur, 0.62, 1) : 0, now0 = words[cur], next = words[Math.min(N - 1, cur + 1)], enter = span(in0 + dp * 3, 0.5, 1.15);
-      if (act === "done") {
-        slot = box(count); unit = Math.min(slot.w / (widest + 2), slot.h / 23, 24); cx = slot.x + slot.w / 2 - W / 2; cy = CH / 2 - (slot.y + slot.h / 2);
-        turnYaw = Math.sin(time * 0.45) * 0.1 + px * 0.28 + (melt - 0.5) * 0.12 - 0.16; turnPitch = 0.12 + py * 0.14;
       }
       // the strands: one block step per few pixels of the page, so the shape scrolls with the text beside it
       var ax0 = act === "dna" ? box(axis) : null, hs = small ? 12 : 15, rad = small ? 25 : Math.min(118, W * 0.075), LV = Math.ceil((CH + 240) / hs), k0 = 0, head = H * 0.86, spinH = time * 0.35 + sy * 0.0011, marks = [];
@@ -293,17 +251,8 @@
               var ox = lx - pivot, co = Math.cos(sw), si = Math.sin(sw); ly += lift; lx = pivot + ox * co + lz * si; lz = -ox * si + lz * co;
             }
             P = turn([lx * size, ly * size, lz * size], turnYaw, turnPitch); X = cx + P[0]; Y = cy + P[1]; Z = P[2]; S = size * 0.93; C = b.part === "r" ? WHITE : LIME; dust = C; arc = Math.sin(w * Math.PI) * 60 * (b.w - 0.5);
-            if (act === "hero") { fx += break_ * b.sx * 160; fy += break_ * (240 + b.w * 340); fa *= made < 1 ? smooth(time / 0.5) : 1 - 0.75 * smooth(leave * 1.3); if (small) fa *= 0.55; else if (fx < 60) fa *= 0.5; dust = [mix(C[0], GREY[0], leave), mix(C[1], GREY[1], leave), mix(C[2], GREY[2], leave)]; }   // keep the text readable
+            if (act === "hero") { fx += break_ * b.sx * 160; fy += break_ * (240 + b.w * 340); fa *= made < 1 ? smooth(time / 0.5) : 1 - smooth(leave * 1.3); if (small) fa *= 0.55; else if (fx < 60) fa *= 0.5; dust = [mix(C[0], GREY[0], leave), mix(C[1], GREY[1], leave), mix(C[2], GREY[2], leave)]; }   // keep the text readable
             else { fa *= smooth(end * 2) * (small ? 0.5 : fx < 60 ? 0.35 : 1); fy -= (1 - end) * 200; }
-          } else if (act === "done") {
-            var A1 = now0.cells[b.q], B1 = melt > 0 ? next.cells[b.q] : A1, m = inOut(clamp(melt * (1 + spread) - b.d * spread));
-            var wa = A1 ? 1 : 0, wb = B1 ? 1 : 0, from = A1 || B1, to = B1 || A1; w = mix(wa, wb, m);
-            fa *= 0.3 * (1 - gone);
-            if (from) {
-              u = [mix(from[0], to[0], m), mix(from[1], to[1], m), mix(from[2], to[2], m)]; P = turn([u[0] * unit, u[1] * unit, u[2] * unit + Math.sin(m * Math.PI) * unit * (2 + b.w * 12)], turnYaw, turnPitch);
-              X = cx + P[0]; Y = cy + P[1]; Z = P[2]; S = unit * 0.93; C = mix(from[3], to[3], m) > 0.5 ? WHITE : LIME; if (m > 0 && m < 1) Q = nlerp(face, spin, Math.sin(m * Math.PI) * 0.8);
-              w *= inOut(clamp(enter * (1 + spread) - b.d * spread)) * (1 - inOut(clamp(gone * 2.2 * (1 + spread) - b.d * spread)));
-            }
           } else {                                    // the strands
             var per = 4, inStrand = b.q < LV * per, rungAt = b.q - LV * per, RG = Math.ceil(LV / 5) + 1, rl = small ? 5 : 8, k, th, g, near = 0;
             fa *= 0.12;
@@ -332,31 +281,11 @@
         gfx.draw(W, CH, dist, n);
       }
 
-      /* ---------- the thread ---------- */
-      var v = (sy - prevSy) / Math.max(dt, 0.008) / CH; prevSy = sy;
-      swingV += (-swing * 34 - swingV * 3.2 + Math.max(-3, Math.min(3, v)) * 2.4) * dt; swing += swingV * dt;
-      if (opts.reduce) swing = 0;
-      var top = TOP, dx = -99, dy = -99, da = 0, la = 0, ax = W * 0.8, dr = small ? 5 : 6.5;
-      if (act === "done" && !opts.reduce) {
-        // it drops in, becomes the full stop of the title, then runs along the steps
-        var pr = period.getBoundingClientRect(), tr = track.getBoundingClientRect(), hx = pr.left + pr.width / 2, hy = pr.top + pr.height / 2, inn = inOut(span(in0, 0.35, 0.98)), ride = inOut(span(sd, 0.3, 0.75));
-        var len2 = CH * 0.42 * out(span(in0, 0.1, 0.6)), ex = tr.left + tr.width * dp, ey = tr.top + 1;
-        ax = mix(ax, hx, inn); dx = mix(mix(ax + Math.sin(swing) * len2, hx, inn), ex, ride); dy = mix(mix(top + Math.cos(swing) * len2, hy, inn), ey, ride);
-        da = 1 - smooth(gone * 2.2); la = (small ? 1 - inn : 1) * (1 - smooth(span(sd, 0.2, 0.5))) * (in0 > 0.1 ? 1 : 0);
-        fill.style.transform = "scaleX(" + dp.toFixed(4) + ")";
-        var showing = Math.min(N - 1, cur + (melt > 0.55 ? 1 : 0));
-        steps.forEach(function (el, k2) { el.classList.toggle("on", k2 === showing); el.classList.toggle("past", k2 < showing); });
-      }
-
-      /* at the end the request becomes the button */
+      /* at the end the button grows out of the closed lock */
       if (act === "end" && !opts.reduce) {
-        var or = orb.parentNode.getBoundingClientRect(), ox2 = or.left + or.width / 2, oy = or.top + or.height / 2, grow = out(span(end, 0.72, 1));
-        ax = ox2; dx = ox2; dy = Math.min(oy, mix(top, oy, inOut(span(end, 0.25, 0.8)))); da = grow > 0.5 ? 0 : 1; la = end > 0.2 && W > 1100 ? 1 - smooth(span(end, 0.9, 1)) : 0;
+        var grow = out(span(end, 0.72, 1));
         orb.style.transform = "scale(" + Math.max(0.05, grow).toFixed(3) + ")"; orb.style.opacity = grow > 0 ? 1 : 0;
       } else if (opts.reduce) { orb.style.transform = "none"; orb.style.opacity = 1; }
-      dot.setAttribute("cx", dx); dot.setAttribute("cy", dy); dot.setAttribute("r", dr); dot.style.opacity = da;
-      line.setAttribute("x1", ax); line.setAttribute("y1", top); line.setAttribute("x2", dx); line.setAttribute("y2", dy); line.style.opacity = dy > top ? la * 0.9 : 0;
-
       canvas.style.visibility = act === "none" ? "hidden" : "visible";
       // nothing on screen moves by itself here: sleep until the next scroll
       if (opts.reduce) return;

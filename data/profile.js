@@ -37,16 +37,6 @@ CD.profile = {
   ]
 };
 
-// What the blocks spell out after the first screen. n: the big text (keep it to 3 characters), t: title, p: one line.
-CD.done = [
-  { n: "25+", t: "Client pentests", p: "Web apps, APIs and SaaS products, tested for real clients." },
-  { n: "7+", t: "Vulnerabilities reported", p: "Each with steps, a risk rating and a fix, then retested." },
-  { n: "certs", t: "Industry certifications", p: "Four from EC-Council, with CEH Master, and two from AWS." },   // "certs" counts CD.certs for you
-  { n: "1%", t: "Top 1% on TryHackMe", p: "398 rooms, 54 badges and a 500-day streak." },
-  { n: "#94", t: "BCS CTF 2026", p: "Global rank in a 48-hour CTF, played as a one-person team." },
-  { n: "5.0", t: "Upwork client rating", p: "For a web app and API pentest of a pre-launch SaaS." }
-];
-
 // The last step of the experience section.
 CD.next = { role: "Full-time penetration tester", note: "Remote, hybrid or on-site." };
 

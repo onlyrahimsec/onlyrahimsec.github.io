@@ -11,7 +11,6 @@ A static site with no build step. Everything you see comes from the files in `da
 | Section | Where the content lives |
 |---|---|
 | Hero, about, quick facts | `data/profile.js` (`CD.profile`) |
-| "What I've done so far": the numbers the blocks spell | `data/profile.js` (`CD.done`) |
 | Experience helix: work on one side, certificates on the other, oldest first | `data/profile.js` (`CD.experience`, `CD.next`; certificates come from the two lists below) |
 | Projects, and a page per project | `data/projects.js` |
 | Work samples (report, case study, guide) | `data/samples.js`, covers in `assets/samples/` |
@@ -48,7 +47,6 @@ Old links still work: `Rahimsec_Career_Dashboard/` sends the old dashboard addre
 - **New lab:** copy an entry in `data/labs.js`, give it a new `id`, fill in `steps` (short) and `procedure` (full). Put screenshots in `assets/labs/`. Set `featured: true` to show it on the home page (keep it to three). Then run `python tools/build_pages.py`.
 - **New write-up:** add a line at the top of `data/writeups.js`. If it belongs to a lab, add `lab: "<lab id>"`.
 - **New certificate:** put the picture in `assets/certs/` (WebP or JPG, about 1200 px wide), then add an entry to `CD.certs` (industry) or `CD.paths` (everything else) in `data/profile.js` with `img`, `w` and `h`. It joins the gallery and the experience helix by itself. Without a `verify` link, a click opens the picture.
-- **A new number:** change `n` in `CD.done`. The blocks spell any short text (up to 3 characters looks best).
 - **After changing a script, a style or a data file:** raise the `?v=` number in `index.html` and run `python tools/build_pages.py`, so returning visitors get the new files at once.
 - **Resume button:** put the PDF in `assets/resume/` and set `resume` in `data/profile.js`. While it is empty, the button is hidden.
 - **TryHackMe link:** add it to `links` in `data/profile.js`.

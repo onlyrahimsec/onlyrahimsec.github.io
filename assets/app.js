@@ -122,18 +122,6 @@
   }
 
   /* ---------- home ---------- */
-  function thread() {
-    return '<svg class="thread" aria-hidden="true"><line class="drop"/><circle class="dot" r="6"/></svg>';
-  }
-  // What I have done: the blocks spell each number while the page is pinned.
-  function done() {
-    var list = (CD.done || []).map(function (d) { return { n: d.n === "certs" ? String((CD.certs || []).length) : d.n, t: d.t, p: d.p }; });
-    if (!list.length) return "";
-    var t = [["What", 0.12], ["I've", 0.34], ["done", 0.2], ["so", 0.52], ["far", 0.74]];
-    return '<section class="done tall" aria-label="What I have done so far" style="--n:' + list.length + '"><div class="pin"><div class="w"><h2 class="settle">' +
-      t.map(function (w) { return '<span data-k="' + w[1] + '">' + w[0] + "</span>"; }).join(" ") + '<i class="stop"></i></h2><div class="count" aria-hidden="true"></div><div class="steps"><i class="track"><i class="fill"></i></i><ol>' +
-      list.map(function (x) { return '<li class="step" data-n="' + esc(x.n) + '"><b class="num">' + esc(x.n) + "</b><h3>" + esc(x.t) + "</h3><p>" + esc(x.p) + "</p></li>"; }).join("") + "</ol></div></div></div></section>";
-  }
   // Work on one strand, certificates on the other, in the order they happened.
   function strands() {
     function when(t) { var y = (t.match(/\d{4}/) || ["9999"])[0], m = MONTHS.indexOf((t.match(/[A-Z][a-z]{2}/) || ["Jan"])[0]); return +y * 12 + m; }
@@ -188,7 +176,7 @@
 
     var h = "";
     /* hero */
-    h += '<canvas class="blocks" aria-hidden="true"></canvas>' + thread();
+    h += '<canvas class="blocks" aria-hidden="true"></canvas>';
     h += '<section class="hero tall" id="top"><div class="pin"><div class="w"><div class="hero-copy">' +
       '<p class="open"><i></i>' + esc(P.status || "") + "</p>" +
       "<h1>" + String(P.name || "").split(" ").map(function (w) { return redact(esc(w)); }).join(" ") + "</h1>" +
@@ -196,8 +184,6 @@
       '<p class="lead">' + esc(P.lead || "") + "</p>" +
       '<div class="btns"><a class="btn primary" href="/projects" data-sec="projects">See my work ' + ARROW + '</a><a class="btn" href="/report">Sample pentest report</a><a class="btn" href="/contact" data-sec="contact">Contact me</a></div>' +
       '<div class="hlinks">' + links + '</div></div><div class="lock-slot" aria-hidden="true"></div></div></div></section>';
-
-    h += done();
 
     /* 01 about */
     h += '<section class="sec" id="about"><div class="w">' + sh("Who I am", "Penetration tester at CodemanBD and freelance on Upwork. I care about findings a developer can actually reproduce and fix.") +
