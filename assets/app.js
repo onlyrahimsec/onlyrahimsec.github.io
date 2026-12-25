@@ -360,10 +360,10 @@
 
   /* ---------- effects ---------- */
   var EASE_OUT = "cubic-bezier(.23,1,.32,1)", EASE_IN_OUT = "cubic-bezier(.77,0,.175,1)";
-  var timers = [], io = null, sio = null;
+  var timers = [], ios = [], sio = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   var stopDemos = null;
-  function stopFx() { if (stopDemos) { stopDemos(); stopDemos = null; } timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; if (window.Story) Story.stop(); }
+  function stopFx() { if (stopDemos) { stopDemos(); stopDemos = null; } timers.forEach(clearTimeout); timers = []; ios.forEach(function (o) { o.disconnect(); }); ios = []; if (sio) sio.disconnect(); sio = null; if (window.Story) Story.stop(); }
 
   /* The role line: each role once, then it rests on the first one. */
   function rotateRoles() {
@@ -402,25 +402,65 @@
     }
   }
 
-  /* Home page entrances: one per container, once, and only for what is still below the fold. */
-  function enter() {
-    var groups = document.querySelectorAll("[data-enter]");
+  /* Section titles rise line by line out of a hidden edge, the text beside them right after.
+     The lines are measured at that moment and the plain text comes back when they have landed, so resizing stays safe. */
+  function rise(g) {
+    var parts = [], end = 0;
+    Array.prototype.forEach.call(g.children, function (el, k) {
+      var html = el.innerHTML, words = [], lines = [], top = null;
+      Array.prototype.slice.call(el.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) n.textContent.split(/\s+/).forEach(function (t) { if (t) { var w = document.createElement("span"); w.textContent = t; words.push(w); } });
+        else words.push(n);
+      });
+      el.textContent = "";
+      words.forEach(function (w) { el.appendChild(w); el.appendChild(document.createTextNode(" ")); });
+      words.forEach(function (w) {
+        var y = w.getBoundingClientRect().top;
+        if (top === null || Math.abs(y - top) > 8) { lines.push([]); top = y; }
+        lines[lines.length - 1].push(w);
+      });
+      el.textContent = "";
+      lines.forEach(function (l, i) {
+        var mask = document.createElement("span"), row = document.createElement("span"), d = (k ? 200 : 0) + i * (k ? 70 : 100);
+        mask.className = "ln"; row.style.animationDelay = d + "ms"; end = Math.max(end, d);
+        l.forEach(function (w) { row.appendChild(w); row.appendChild(document.createTextNode(" ")); });
+        mask.appendChild(row); el.appendChild(mask);
+      });
+      parts.push([el, html]);
+    });
+    timers.push(setTimeout(function () {
+      parts.forEach(function (p) { p[0].innerHTML = p[1]; });
+      g.classList.remove("go"); g.classList.add("seen");
+    }, end + 1250));
+  }
+
+  /* Home page entrances: one per container, once, and only for what is still below the fold.
+     A first visit that lands on a section (/skills) plays that section's title too. */
+  function enter(first) {
     if (reduce || !("IntersectionObserver" in window)) return;
-    var GAPS = [0, 70, 125, 165, 195, 215];
-    groups.forEach(function (g) {
-      if (g.getBoundingClientRect().top < innerHeight * 0.92) { g.classList.add("seen"); return; }
+    var GAPS = [0, 70, 125, 165, 195, 215], titles = [], rest = [];
+    document.querySelectorAll("[data-enter]").forEach(function (g) {
+      var title = /^(head|lift)$/.test(g.getAttribute("data-enter")), b = g.getBoundingClientRect();
+      if (b.top < innerHeight * 0.92 && !(title && first && b.bottom > 0)) { g.classList.add("seen"); return; }
       g.classList.add("wait");
+      (title ? titles : rest).push(g);
       if (/^$/.test(g.getAttribute("data-enter"))) Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--d", (i < 5 ? GAPS[i] : GAPS[5]) + "ms"); c.style.setProperty("--t", i); });
     });
-    io = new IntersectionObserver(function (en) {
-      en.forEach(function (x) {
-        if (!x.isIntersecting && x.boundingClientRect.top > 0) return;
-        io.unobserve(x.target);
-        x.target.classList.remove("wait");
-        x.target.classList.add(x.isIntersecting ? "go" : "seen");
-      });
-    }, { threshold: 0, rootMargin: "0px 0px -12% 0px" });
-    document.querySelectorAll("[data-enter].wait").forEach(function (g) { io.observe(g); });
+    function watch(list, margin, then) {
+      var o = new IntersectionObserver(function (en) {
+        en.forEach(function (x) {
+          if (!x.isIntersecting && x.boundingClientRect.top > 0) return;
+          o.unobserve(x.target);
+          x.target.classList.remove("wait");
+          x.target.classList.add(x.isIntersecting ? "go" : "seen");
+          if (x.isIntersecting && then) then(x.target);
+        });
+      }, { threshold: 0, rootMargin: "0px 0px " + margin + " 0px" });
+      list.forEach(function (g) { o.observe(g); });
+      ios.push(o);
+    }
+    watch(rest, "-12%");
+    watch(titles, "-20%", rise);      // a little later, so the rise is seen and not missed at the edge
   }
 
   /* One underline that travels between the menu items. */
@@ -559,7 +599,7 @@
     if (page === "home") {
       homeAfter(first && !r.section);   // a direct visit to /skills goes straight there, no intro
       if (y != null) window.scrollTo({ top: y, behavior: "instant" }); else scrollToSection(r.section, true);
-      enter();
+      enter(first);
     }
     else {
       setNav(NAV_FOR[page] || "");

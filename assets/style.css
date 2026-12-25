@@ -22,8 +22,8 @@
   --blue: #3347ff; --cyan: #00d4ff; --warn: #ffb020; --bad: #ef4343;
   --fh: "Poppins", sans-serif; --fb: "Space Grotesk", sans-serif;
   --fm: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  /* motion: two curves (arriving, and moving across the screen) and nothing else */
-  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  /* motion: two curves (arriving, and moving across the screen), and a softer arrival for the section titles only */
+  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1); --ease-rise: cubic-bezier(.5, 1, .89, 1);
   --wrap: 1640px; --gut: clamp(16px, 5vw, 96px); --top: 72px;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -305,9 +305,11 @@ a.card { display: block; color: inherit; text-shadow: none; }
 .sh p { font-size: 17px; line-height: 1.6; color: var(--fg2); margin: 0; max-width: 60ch; }
 
 /* Entrances while scrolling. Each group gets one, chosen for what it shows; app.js sets .wait, then .go, once. */
-.sh.wait > *, [data-enter=""].wait > * { opacity: 0; }
-.sh.go h2 { animation: enter .5s var(--ease-out) backwards; }
-.sh.go p { animation: fade .45s ease .12s backwards; }
+.sh.wait > *, [data-enter=""].wait > *, [data-enter="lift"].wait > * { opacity: 0; }
+/* titles: each line rises out of a hidden edge (app.js cuts the lines) */
+.ln { display: block; overflow: hidden; overflow: clip; white-space: nowrap; padding-bottom: .18em; margin-bottom: -.18em; }
+.ln > span { display: block; animation: rise .7s var(--ease-rise) backwards; }
+@keyframes rise { from { transform: translateY(125%); } }
 [data-enter=""].go > * { animation: enter .46s var(--ease-out) var(--d, 0ms) backwards; }
 @keyframes draw-x { from { transform: scaleX(0); } }
 /* work samples: the page is pulled up out of its card */
@@ -321,7 +323,7 @@ a.card { display: block; color: inherit; text-shadow: none; }
 /* contact: the last word is redacted until you get there */
 .contact .rw::after { inset: 0 -.05em -.14em; }
 [data-enter="lift"].wait .rw::after { transform: scaleX(1); }
-[data-enter="lift"].go .rw::after { animation: lift .72s var(--ease-in-out) .3s backwards; }
+[data-enter="lift"].go .rw::after { animation: lift .72s var(--ease-in-out) .5s backwards; }
 
 /* Page changes: the page slides the way you are going; the header stays; a card title becomes the page title. */
 ::view-transition { pointer-events: none; }
