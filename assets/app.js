@@ -153,19 +153,14 @@
       return '<div class="rail">' + row.map(function (x) { return certCard(x, "rc"); }).join("") + "</div>";
     }).join("") + "</div></div></div>";
   }
-  // A project whose inputs are sheets that line up and become the real report.
+  // A project: its facts, and the demo that acts out what it does (assets/demos.js). Without a demo, its first picture.
   function layered(p, i) {
-    var shot = p.id === "soltriage" ? (p.images || [])[1] || (p.images || [])[0] : (p.images || [])[0];
+    var shot = (p.images || [])[0], demo = window.Demos ? Demos.html(p.id) : "";
     var plinks = (p.links || []).slice(0, i ? 1 : 3).map(function (l, k) { return a(l.url, esc(l.label) + (k === 0 ? " " + ARROW : ""), "btn small" + (k === 0 ? " primary" : "")); }).join("") +
       '<a class="btn small" href="/project/' + esc(p.id) + '">Project page</a>';
-    function code(who, id, time) {
-      return '<div class="sheet code"><b>' + who + "'s response</b><pre>{\n  <s>\"owner\": \"alice\"</s>,\n  <s>\"secret\": \"alice-private-secret\"</s>,\n  <s>\"book_title\": \"alicebook\"</s>,\n  <i>\"request_id\": \"" + id + "\"</i>,\n  <i>\"served_at\": \"" + time + "\"</i>\n}</pre></div>";
-    }
-    var sheets = { noisediff: [code("Bob", "c07d5e91", "10:41:09"), code("Alice", "8f2c41d0", "10:41:07"), "The code sheets are a simplified example: the fields that change on their own are noise, what is left is the leak. The last sheet is a real NoiseDiff report."],
-      soltriage: ['<div class="sheet eng"><b>Mythril</b><strong>91</strong><span>of 207 known bugs caught alone</span></div>', '<div class="sheet eng"><b>Slither</b><strong>113</strong><span>of 207 known bugs caught alone</span></div>', "SmartBugs Curated, 143 contracts: 132 of 207 known bugs caught with both engines. The last sheet is a real SolTriage report."] }[p.id] || ["", "", shot && shot.cap || ""];
-    return '<div class="lay' + (i ? " flip" : " tall") + '"><div class="pin"><div class="w"><div class="info"><div class="pills">' + pill(p.kind + (p.status ? " · " + p.status : ""), "good") + pill("MIT") + "</div><h3>" + esc(p.name) + '</h3><p class="sum">' + esc(p.summary) + "</p>" +
+    return '<div class="lay' + (i % 2 ? " flip" : "") + '"><div class="w"><div class="info"><div class="pills">' + pill(p.kind + (p.status ? " · " + p.status : ""), "good") + pill("MIT") + "</div><h3>" + esc(p.name) + '</h3><p class="sum">' + esc(p.summary) + "</p>" +
       (p.facts ? '<div class="facts3">' + p.facts.map(function (f) { return "<div><b>" + esc(f.n) + "</b><span>" + esc(f.l) + "</span></div>"; }).join("") + "</div>" : "") + '<div class="btns">' + plinks + "</div></div>" +
-      (shot ? '<figure class="stage"><div class="stack" style="aspect-ratio:' + shot.w + "/" + shot.h + ";max-width:calc(66vh * " + (shot.w / shot.h).toFixed(3) + ')"><div class="sheet real"><img src="' + esc(shot.src) + '"' + dims(shot) + ' alt="' + esc(shot.alt || "") + '"></div>' + sheets[0] + sheets[1] + "</div><figcaption>" + esc(sheets[2]) + "</figcaption></figure>" : "") + "</div></div></div>";
+      (demo || (shot ? '<figure class="shot"><img src="' + esc(shot.src) + '"' + dims(shot) + ' alt="' + esc(shot.alt || "") + '"><figcaption>' + esc(shot.cap || "") + "</figcaption></figure>" : "")) + "</div></div>";
   }
   function home() {
     var day = dayNumber();
@@ -262,6 +257,7 @@
     levelHighlight();
     if (!first) document.getElementById("top").classList.add("still");
     if (window.Story) Story.start({ reduce: reduce, built: !first });
+    if (window.Demos) stopDemos = Demos.start(document.getElementById("story"));
     watchSections();
   }
 
@@ -366,7 +362,8 @@
   var EASE_OUT = "cubic-bezier(.23,1,.32,1)", EASE_IN_OUT = "cubic-bezier(.77,0,.175,1)";
   var timers = [], io = null, sio = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-  function stopFx() { timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; if (window.Story) Story.stop(); }
+  var stopDemos = null;
+  function stopFx() { if (stopDemos) { stopDemos(); stopDemos = null; } timers.forEach(clearTimeout); timers = []; if (io) io.disconnect(); if (sio) sio.disconnect(); io = sio = null; if (window.Story) Story.stop(); }
 
   /* The role line: each role once, then it rests on the first one. */
   function rotateRoles() {

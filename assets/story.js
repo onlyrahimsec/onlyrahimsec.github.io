@@ -141,7 +141,7 @@
     if (!gfx) home.classList.add("noblocks");
 
     var hero = $(".hero"), heroSlot = $(".hero .lock-slot"), dna = $(".dna"), axis = $(".axis"), events = $$(".ev"), contact = $(".contact"), endSlot = $(".contact .lock-slot"),
-      orb = $(".orb"), stacks = $$(".stack"), flow = $(".flow"), cards = $$(".cf"), cap = $(".flow-cap"), rails = $(".rails"), rows = $$(".rail");
+      orb = $(".orb"), flow = $(".flow"), cards = $$(".cf"), cap = $(".flow-cap"), rails = $(".rails"), rows = $$(".rail");
     var W = 0, H = 0, TOP = 72, CH = 0, dist = 0, small = false, raf = 0, t0 = performance.now(), last = t0, sy = window.scrollY, px = 0, py = 0, tx = 0, ty = 0;
     var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
@@ -178,23 +178,6 @@
       var act = bc.y < H ? "end" : bx.y < H * 1.05 && bx.b > 0 ? "dna" : bh.b > 0 ? "hero" : "none";
       if (act === "end") open = 1 - inOut(span(end, 0.72, 1));      // and it locks again
       if (opts.reduce) { open = 0; break_ = 0; if (act === "dna") act = "none"; }
-
-      /* exploded sheets that flatten into one report */
-      if (!opts.reduce) stacks.forEach(function (st) {
-        var pin = st.closest(".tall"), r = (pin || st.parentNode).getBoundingClientRect();
-        if (r.top > H * 1.2 || r.bottom < -80) return;
-        var p = opts.reduce ? 1 : pin && getComputedStyle(pin.firstElementChild).position === "sticky" ? through({ y: r.top, h: r.height }) : clamp((H * 0.95 - r.top - lag) / (H * 0.72));
-        var flat = inOut(span(p, 0.3, 0.72)), n = st.children.length;
-        st.style.transform = "rotateX(" + (56 * (1 - flat)).toFixed(2) + "deg) rotateZ(" + (-34 * (1 - flat)).toFixed(2) + "deg) scale(" + mix(0.64, 1, flat).toFixed(3) + ")";
-        st.nextElementSibling.style.opacity = smooth(span(flat, 0.6, 1)).toFixed(3);
-        Array.prototype.forEach.call(st.children, function (sh, i) {
-          sh.style.transform = "translateZ(" + ((n - 1) / 2 - i) * -mix(small ? 92 : 150, 0.5, flat) + "px)";
-          if (i < n - 1) sh.style.opacity = "1"; if (i > 0) sh.style.opacity = "1";
-          // the last sheet is the result; the ones above fade once everything lines up
-        });
-        for (var i = 1; i < n; i++) st.children[i].style.opacity = (1 - span(p, 0.7, 0.86)).toFixed(3);
-        st.classList.toggle("quiet", p > 0.2);
-      });
 
       /* certificates pass one by one; the one in the middle lies flat and can be read */
       if (flow && !opts.reduce) {
@@ -289,7 +272,7 @@
       canvas.style.visibility = act === "none" ? "hidden" : "visible";
       // nothing on screen moves by itself here: sleep until the next scroll
       if (opts.reduce) return;
-      var busy = act !== "none" || Math.abs(lag) > 0.5 || stacks.some(function (st) { var r = st.getBoundingClientRect(); return r.top < H && r.bottom > 0 && Math.abs(lag) > 0.1; });
+      var busy = act !== "none" || Math.abs(lag) > 0.5;
       if (busy) wake();
     }
     function wake() { if (!raf && live) { raf = requestAnimationFrame(frame); } }

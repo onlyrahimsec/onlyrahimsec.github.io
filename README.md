@@ -12,7 +12,7 @@ A static site with no build step. Everything you see comes from the files in `da
 |---|---|
 | Hero, about, quick facts | `data/profile.js` (`CD.profile`) |
 | Experience helix: work on one side, certificates on the other, oldest first | `data/profile.js` (`CD.experience`, `CD.next`; certificates come from the two lists below) |
-| Projects, and a page per project | `data/projects.js` |
+| Projects, and a page per project | `data/projects.js`; the two home-page demos are in `assets/demos.js` |
 | Work samples (report, case study, guide) | `data/samples.js`, covers in `assets/samples/` |
 | Write-ups | `data/writeups.js` |
 | Labs, and a page per lab with the full procedure | `data/labs.js`, screenshots in `assets/labs/` |
