@@ -129,7 +129,7 @@ CD.paths = [
 CD.thm = {
   asOf: "3 Dec 2026",
   stats: [
-    { n: "Top 1%", l: "Global rank" },
+    { n: "Top 1%", l: "Global rank 5,671" },
     { n: "444", l: "Rooms completed" },
     { n: "56", l: "Badges" },
     { n: "500", l: "Day streak" }
