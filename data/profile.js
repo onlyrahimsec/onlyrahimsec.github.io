@@ -91,6 +91,8 @@ CD.paths = [
     img: "assets/certs/hack-the-holidays-2026.webp", w: 1240, h: 877 },
   { name: "BCS CTF 2026, global rank #94", issuer: "Bangladesh Computer Society", date: "Sep 2026", id: "BCS-CTF-2026-5bPCHdgEhfnm5HAi", verify: "",
     img: "assets/certs/bcs-ctf-2026.webp", w: 1240, h: 877 },
+  { name: "TryHackMe: Advent of Cyber 2026", issuer: "TryHackMe", date: "Jan 2027", id: "THM-5MEJJIXB2Y", verify: "",
+    img: "assets/certs/thm-advent-of-cyber-2026.webp", w: 1020, h: 620 },
   { name: "ISO/IEC 27001:2022 Lead Auditor", issuer: "Mastermind", date: "Jul 2025", id: "kjrehrdubu",
     verify: "https://learn.mastermindassurance.com/certificates/kjrehrdubu",
     img: "assets/certs/iso-27001-la.webp", w: 1240, h: 876 },
