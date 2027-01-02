@@ -182,8 +182,8 @@
 
     /* 01 about */
     h += '<section class="sec" id="about"><div class="w">' + sh("Who I am", "Penetration tester at CodemanBD and freelance on Upwork. I care about findings a developer can actually reproduce and fix.") +
-      '<div class="about"><div class="card bio">' + (P.about || []).map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>" +
-      '<div class="card facts">' + (P.facts || []).map(function (f) { return '<div class="kv"><span>' + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div></div></div></section>";
+      '<div class="about"><div class="card bio" data-enter="dock">' + (P.about || []).map(function (p) { return "<p>" + p + "</p>"; }).join("") + "</div>" +
+      '<div class="card facts" data-enter="dock">' + (P.facts || []).map(function (f) { return '<div class="kv"><span>' + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + '<i class="join" aria-hidden="true"></i></div></div></div></section>';
 
     /* 02 experience */
     h += '<section class="sec helix" id="experience"><div class="w">' + sh("How I got here", "Two strands, oldest first: the work, and what I learned along the way.") + strands() + "</div></section>";
