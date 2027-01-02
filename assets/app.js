@@ -175,7 +175,7 @@
     h += '<section class="hero tall" id="top"><div class="pin"><div class="w"><div class="hero-copy">' +
       '<p class="open"><i></i>' + esc(P.status || "") + "</p>" +
       "<h1>" + String(P.name || "").split(" ").map(function (w) { return redact(esc(w)); }).join(" ") + "</h1>" +
-      '<div class="role"><span id="role">' + esc(P.role || "") + "</span></div>" +
+      '<div class="role"><span class="vh">' + esc(P.role || "") + '</span><span id="role" aria-hidden="true">' + esc(P.role || "") + '</span><i aria-hidden="true"></i></div>' +
       '<p class="lead">' + esc(P.lead || "") + "</p>" +
       '<div class="btns"><a class="btn primary" href="/projects" data-sec="projects">See my work ' + ARROW + '</a><a class="btn" href="/report">Sample pentest report</a><a class="btn" href="/contact" data-sec="contact">Contact me</a></div>' +
       '<div class="hlinks">' + links + '</div></div><div class="lock-slot" aria-hidden="true"></div></div></div></section>';
@@ -253,7 +253,7 @@
   }
   function homeAfter(first) {
     wireFilter(document.getElementById("wu-home"), ".wr", "data-platform", 5);
-    if (first) rotateRoles();
+    typeRoles();
     levelHighlight();
     if (!first) document.getElementById("top").classList.add("still");
     if (window.Story) Story.start({ reduce: reduce, built: !first });
@@ -363,23 +363,32 @@
   var timers = [], ios = [], sio = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   var stopDemos = null;
-  function stopFx() { if (stopDemos) { stopDemos(); stopDemos = null; } timers.forEach(clearTimeout); timers = []; ios.forEach(function (o) { o.disconnect(); }); ios = []; if (sio) sio.disconnect(); sio = null; if (window.Story) Story.stop(); }
+  function stopFx() { if (stopDemos) { stopDemos(); stopDemos = null; } if (stopRole) { stopRole(); stopRole = null; } timers.forEach(clearTimeout); timers = []; ios.forEach(function (o) { o.disconnect(); }); ios = []; if (sio) sio.disconnect(); sio = null; if (window.Story) Story.stop(); }
 
-  /* The role line: each role once, then it rests on the first one. */
-  function rotateRoles() {
-    var el = document.getElementById("role"); if (!el || reduce || !el.animate) return;
-    var roles = [P.role || "Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"], i = 0;
-    function swap() {
-      if (!document.body.contains(el)) return;
-      i++;
-      el.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-55%)", opacity: 0 }], { duration: 180, easing: EASE_OUT, fill: "forwards" }).onfinish = function () {
-        el.textContent = roles[i % roles.length];
-        el.getAnimations().forEach(function (a) { a.cancel(); });
-        el.animate([{ transform: "translateY(55%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: EASE_OUT });
-        if (i < roles.length) later(swap, 2400);
-      };
+  /* The role line types itself: it rests, goes back letter by letter like a held backspace, and writes the next one.
+     It waits while the hero is off screen. Screen readers get the first role as plain text and nothing else. */
+  var stopRole = null;
+  function typeRoles() {
+    var el = document.getElementById("role"); if (!el || reduce) return;
+    var roles = [P.role || "Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"];
+    var REST = 2000, GAP = 340, BACK = 30, KEY = 46;      // ms: a full line, an empty line, one letter off, one letter on
+    var i = 0, n = roles[0].length, back = true, on = true, t = 0, io = null;
+    function show(busy) { el.textContent = roles[i].slice(0, n); el.parentNode.classList.toggle("busy", busy); }
+    function wait(ms) { clearTimeout(t); t = setTimeout(step, ms); }
+    function step() {
+      if (!on) return;
+      n += back ? -1 : 1;
+      if (back && !n) { show(false); i = (i + 1) % roles.length; back = false; return wait(GAP); }
+      if (!back && n === roles[i].length) { show(false); back = true; return wait(REST); }
+      show(true);
+      wait(back ? BACK : KEY + Math.random() * 28 + (/[ ,]/.test(roles[i].charAt(n - 1)) ? 45 : 0));   // a hand is never perfectly even
     }
-    later(swap, 4200);
+    wait(REST + 700);
+    if ("IntersectionObserver" in window) {
+      io = new IntersectionObserver(function (en) { var now = en[en.length - 1].isIntersecting; if (now && !on) { on = true; wait(GAP); } else on = now; });
+      io.observe(el.parentNode);
+    }
+    stopRole = function () { clearTimeout(t); on = false; if (io) io.disconnect(); };
   }
 
   /* Skills: point at a level (or press it) and only those skills stay lit. */
