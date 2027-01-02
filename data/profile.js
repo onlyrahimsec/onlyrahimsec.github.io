@@ -131,7 +131,7 @@ CD.thm = {
   stats: [
     { n: "Top 1%", l: "Global rank" },
     { n: "444", l: "Rooms completed" },
-    { n: "54", l: "Badges" },
+    { n: "56", l: "Badges" },
     { n: "500", l: "Day streak" }
   ],
   paths: ["Jr Penetration Tester", "SOC Level 1"]
