@@ -136,3 +136,10 @@ CD.thm = {
   ],
   paths: ["Jr Penetration Tester", "SOC Level 1"]
 };
+
+// CTF results, shown under the TryHackMe numbers on the Labs section. Best or newest first; three fit on one line.
+CD.ctfs = [
+  { n: "73rd", of: "of 1,071", name: "Hack The Holidays CTF 2026", note: "3-hour web CTF with players from 92 countries: 8 challenges solved, 2,275 points." },
+  { n: "#94", of: "global rank", name: "BCS CTF 2026", note: "48-hour international CTF, played as a one-person team." },
+  { n: "10/10", of: "rooms", name: "Advent of Cyber 2026: Side Quest", note: "Every room of TryHackMe's harder December track solved, 810 XP." }
+];
