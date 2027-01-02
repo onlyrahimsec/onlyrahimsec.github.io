@@ -561,6 +561,7 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
   .thm > div { border-bottom: 1px solid var(--soft); }
   .thm > div:nth-child(2n) { border-right: 0; }
   .thm .paths { grid-column: 1 / -1; border-bottom: 0; }
+  .ctf > div { padding: 22px 16px 24px 20px; }
   .wr { grid-template-columns: 1fr auto; gap: 6px 20px; }
   .wr .d { grid-column: 1; grid-row: 1; }
   .wr > span:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
