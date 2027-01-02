@@ -571,7 +571,8 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
 @media (max-width: 720px) {
   body { font-size: 15px; }
   .sh { grid-template-columns: 1fr; gap: 20px; margin-bottom: 36px; }
-  .c2, .c3, .c4, .c5, .figs.two { grid-template-columns: minmax(0, 1fr); }
+  .c2, .c3, .c4, .c5, .figs.two, .ctf { grid-template-columns: minmax(0, 1fr); }
+  .ctf > div { padding: 20px 22px; border-right: 0; border-bottom: 1px solid var(--soft); } .ctf > div:last-child { border-bottom: 0; }
   .strip .w { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st, .st:nth-child(4) { padding: 24px 0 22px 18px; border-right: 1px solid var(--soft); border-top: 1px solid var(--soft); }
   .st:nth-child(odd) { padding-left: 0; }
@@ -588,8 +589,8 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
    .orb-slot { width: 104px; height: 104px; } .orb { font-size: 15px; }
   .small-proj { grid-template-columns: 1fr; }
   .about .bio p, .lay .sum { font-size: 16px; }
-  .card { padding: 22px; } .card.thm { padding: 0; }
-  .thm > div { padding: 22px 12px 22px 22px; } .thm b { font-size: min(36px, 9vw); }
+  .card { padding: 22px; } .card.thm, .card.ctf { padding: 0; }
+  .thm > div { padding: 22px 12px 22px 22px; } .thm b, .ctf b { font-size: min(36px, 9vw); }
   .page-head { grid-template-columns: 1fr; }
   .log-entry { grid-template-columns: 1fr; gap: 8px; }
   .steps > li { grid-template-columns: 34px 1fr; gap: 12px; }
