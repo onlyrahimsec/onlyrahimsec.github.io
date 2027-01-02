@@ -370,7 +370,7 @@
   var stopRole = null;
   function typeRoles() {
     var el = document.getElementById("role"); if (!el || reduce) return;
-    var roles = [P.role || "Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"];
+    var roles = P.roles && P.roles.length ? P.roles : [P.role]; if (roles.length < 2) return;
     var REST = 2000, GAP = 340, BACK = 30, KEY = 46;      // ms: a full line, an empty line, one letter off, one letter on
     var i = 0, n = roles[0].length, back = true, on = true, t = 0, io = null;
     function show(busy) { el.textContent = roles[i].slice(0, n); el.parentNode.classList.toggle("busy", busy); }
