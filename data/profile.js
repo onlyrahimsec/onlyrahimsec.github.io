@@ -6,6 +6,8 @@ CD.profile = {
   name: "Md Rahim Rahman",
   handle: "Rahimsec",
   role: "Penetration Tester",
+  // The line under the name writes these one after another. Keep the first one equal to role.
+  roles: ["Penetration Tester", "Web, API & Cloud Security", "Ethical Hacker", "VAPT Specialist"],
   headline: "Penetration Tester | Web, API & Cloud Security",
   status: "Open to full-time pentest roles",
   location: "Dhaka, Bangladesh",
