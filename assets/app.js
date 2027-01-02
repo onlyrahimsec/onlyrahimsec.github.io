@@ -443,16 +443,22 @@
     }, end + 1250));
   }
 
+  /* Who I am: each half starts just outside its own side of the screen, whatever the screen is. */
+  function aim(g) {
+    var b = g.getBoundingClientRect();
+    g.style.setProperty("--off", (g.classList.contains("bio") ? -b.right - 8 : innerWidth - b.left + 8) + "px");
+  }
+
   /* Home page entrances: one per container, once, and only for what is still below the fold.
-     A first visit that lands on a section (/skills) plays that section's title too. */
+     A first visit that lands on a section (/skills) plays that section's title too, and /about its two halves. */
   function enter(first) {
     if (reduce || !("IntersectionObserver" in window)) return;
-    var GAPS = [0, 70, 125, 165, 195, 215], titles = [], rest = [];
+    var GAPS = [0, 70, 125, 165, 195, 215], titles = [], docks = [], rest = [];
     document.querySelectorAll("[data-enter]").forEach(function (g) {
-      var title = /^(head|lift)$/.test(g.getAttribute("data-enter")), b = g.getBoundingClientRect();
-      if (b.top < innerHeight * 0.92 && !(title && first && b.bottom > 0)) { g.classList.add("seen"); return; }
+      var kind = g.getAttribute("data-enter"), title = /^(head|lift)$/.test(kind), dock = kind === "dock", b = g.getBoundingClientRect();
+      if (b.top < innerHeight * 0.92 && !((title || dock) && first && b.bottom > 0)) { g.classList.add("seen"); return; }
       g.classList.add("wait");
-      (title ? titles : rest).push(g);
+      (title ? titles : dock ? docks : rest).push(g);
       if (/^$/.test(g.getAttribute("data-enter"))) Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--d", (i < 5 ? GAPS[i] : GAPS[5]) + "ms"); c.style.setProperty("--t", i); });
     });
     function watch(list, margin, then) {
@@ -470,6 +476,7 @@
     }
     watch(rest, "-12%");
     watch(titles, "-20%", rise);      // a little later, so the rise is seen and not missed at the edge
+    watch(docks, "-28%", aim);        // later still: the place where the halves meet has to be on screen
   }
 
   /* One underline that travels between the menu items. */
