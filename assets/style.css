@@ -411,6 +411,10 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
 .thm span { display: block; font-family: var(--fm); font-size: 13px; color: var(--mut); margin-top: 10px; }
 .thm .paths .pill { display: block; margin-top: 8px; text-align: left; }
 .thm .paths span { margin: 0; }
+.ctf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; margin-bottom: 22px; }
+.ctf > div { padding: 26px 22px 28px 28px; border-right: 1px solid var(--soft); } .ctf > div:last-child { border-right: 0; }
+.ctf b { display: block; font-family: var(--fh); font-size: 36px; line-height: 1; } .ctf small { font: 500 15px/1 var(--fb); color: var(--fg2); }
+.ctf h3 { font-size: 17px; margin: 16px 0 5px; } .ctf span { display: block; font-size: 14px; line-height: 1.5; color: var(--mut); }
 .lab { display: flex; flex-direction: column; }
 .lab h3 { font-size: 21px; margin: 14px 0 6px; }
 .tgt { font-family: var(--fm); font-size: 13px; color: var(--cyan); margin-bottom: 16px; overflow-wrap: anywhere; }
