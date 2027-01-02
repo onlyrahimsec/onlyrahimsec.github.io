@@ -405,7 +405,7 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
 
 /* labs */
 .thm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 1.3fr; align-items: center; padding: 0; margin-bottom: 22px; }
-.thm > div { padding: 28px 30px; border-right: 1px solid var(--soft); }
+.thm > div { padding: 28px 22px 28px 28px; border-right: 1px solid var(--soft); }
 .thm > div:last-child { border-right: 0; }
 .thm b { display: block; font-family: var(--fh); font-size: 36px; line-height: 1; }
 .thm span { display: block; font-family: var(--fm); font-size: 13px; color: var(--mut); margin-top: 10px; }
