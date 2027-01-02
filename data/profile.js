@@ -130,7 +130,7 @@ CD.thm = {
   asOf: "3 Dec 2026",
   stats: [
     { n: "Top 1%", l: "Global rank" },
-    { n: "398", l: "Rooms completed" },
+    { n: "444", l: "Rooms completed" },
     { n: "54", l: "Badges" },
     { n: "500", l: "Day streak" }
   ],
