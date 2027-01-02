@@ -299,7 +299,7 @@
     var labs = CD.labs || [];
     return '<div class="w page">' + crumb([["Labs"]]) +
       pageHead("Labs I've solved, and how", "Every lab I've written up: the target, the bug, the exact steps, the root cause and the fix. The API labs were tested with NoiseDiff and confirmed by hand.") +
-      thmStrip() + '<h2 class="vh">All labs</h2><div id="labs-all">' + filterBar(labs, "platform", "Filter labs") + '<div class="grid c3">' + labs.map(function (l) {
+      thmStrip() + ctfStrip() + '<h2 class="vh">All labs</h2><div id="labs-all">' + filterBar(labs, "platform", "Filter labs") + '<div class="grid c3">' + labs.map(function (l) {
         return labCard(l).replace('class="card hover lab"', 'class="card hover lab" data-platform="' + esc(l.platform) + '"');
       }).join("") + "</div></div></div>";
   }
