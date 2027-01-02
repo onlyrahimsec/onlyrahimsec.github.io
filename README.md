@@ -17,6 +17,7 @@ A static site with no build step. Everything you see comes from the files in `da
 | Write-ups | `data/writeups.js` |
 | Labs, and a page per lab with the full procedure | `data/labs.js`, screenshots in `assets/labs/` |
 | TryHackMe numbers | `data/profile.js` (`CD.thm`) |
+| CTF results, under the TryHackMe numbers | `data/profile.js` (`CD.ctfs`) |
 | Skills | `data/skills.js` |
 | Industry certifications (big gallery) | `data/profile.js` (`CD.certs`), pictures in `assets/certs/` |
 | Guided learning, pathways and CTFs (two moving rows) | `data/profile.js` (`CD.paths`), pictures in `assets/certs/` |
