@@ -538,6 +538,12 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
 @media (max-width: 1100px) {
   .hero .w, .about, .jr, .contact .w, .detail, .lay .w, .lay.flip .w { grid-template-columns: minmax(0, 1fr); }
   .lay.flip .info { order: 0; }
+  /* stacked, the lower half comes in from its side and locks upwards */
+  .about .bio { border-right: 1px solid var(--soft); border-bottom: 0; --nx: 0; } .about .facts { --nx: 0; --ny: 14px; }
+  .join { left: 0; right: 0; top: -1px; bottom: auto; width: auto; height: 1px; } .join::before { inset: -1px 0; }
+  .join::after { left: calc(50% - 4px); top: -15px; width: 8px; height: 31px; transform-origin: 50% 100%; }
+  @keyframes seam { 0% { opacity: 1; transform: scaleX(0); } 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+  @keyframes bolt { from { transform: scaleY(0); } }
   .hero .pin { align-items: flex-start; }
   .hero .w { gap: 6px; padding-top: 10px; } .hero .lock-slot { order: -1; height: 33vh; height: 33svh; }
   .lay .w { gap: 34px; } .end .lock-slot { height: 46vh; margin-right: 60px; }
