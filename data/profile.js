@@ -127,12 +127,12 @@ CD.paths = [
 
 // TryHackMe numbers shown on the Labs section. Update "asOf" when you change them.
 CD.thm = {
-  asOf: "3 Dec 2026",
+  asOf: "31 Dec 2026",
   stats: [
     { n: "Top 1%", l: "Global rank 5,671" },
     { n: "444", l: "Rooms completed" },
     { n: "56", l: "Badges" },
-    { n: "500", l: "Day streak" }
+    { n: "528", l: "Day streak" }
   ],
   paths: ["Jr Penetration Tester", "SOC Level 1"]
 };
