@@ -86,6 +86,9 @@ CD.certs = [
 
 // Guided learning, pathways and CTFs: the two moving rows. Without a verify link, a click opens the picture.
 CD.paths = [
+  { name: "Hack The Holidays CTF 2026, 73rd of 1,071", issuer: "Peshawar Pentesters", date: "Dec 2026", id: "HTH26-SJRV-GNPE",
+    verify: "https://peshawarpentesters.org/verify?id=HTH26-SJRV-GNPE",
+    img: "assets/certs/hack-the-holidays-2026.webp", w: 1240, h: 877 },
   { name: "BCS CTF 2026, global rank #94", issuer: "Bangladesh Computer Society", date: "Sep 2026", id: "BCS-CTF-2026-5bPCHdgEhfnm5HAi", verify: "",
     img: "assets/certs/bcs-ctf-2026.webp", w: 1240, h: 877 },
   { name: "ISO/IEC 27001:2022 Lead Auditor", issuer: "Mastermind", date: "Jul 2025", id: "kjrehrdubu",
