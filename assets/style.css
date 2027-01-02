@@ -352,7 +352,24 @@ html[data-nav="fade"]::view-transition-new(root) { animation-name: fade; }
 ::view-transition-new(title) { animation: .24s ease .06s both fade; }
 
 /* about */
-.about { display: grid; grid-template-columns: 1.35fr .65fr; gap: 22px; }
+/* Who I am: two halves come in from both sides, stop a finger apart, and lock into one card */
+.about { display: grid; grid-template-columns: 1.35fr .65fr; }
+.about .bio { border-right: 0; --nx: -14px; } .about .facts { --nx: 14px; }
+.about .bio::after, .about .facts::before { content: none; }   /* the corner brackets belong to the whole */
+.about > .wait { opacity: 0; }
+.about > .go { animation: dock 1.3s backwards; }
+@keyframes dock {
+  0% { transform: translateX(var(--off)); animation-timing-function: var(--ease-in-out); }
+  76%, 82% { transform: translate(var(--nx, 0), var(--ny, 0)); animation-timing-function: var(--ease-in-out); }
+  100% { transform: none; }
+}
+.join { position: absolute; left: -1px; top: 0; bottom: 0; width: 1px; pointer-events: none; }   /* the seam travels with the right half */
+.join::before { content: ""; position: absolute; inset: 0 -1px; background: var(--neon); opacity: 0; }
+.join::after { content: ""; position: absolute; left: -15px; top: calc(50% - 4px); width: 31px; height: 8px; background: var(--neon); transform-origin: 100% 50%; }   /* the bolt */
+.about > .go .join::before { animation: seam .7s var(--ease-out) 1.24s backwards; }
+.about > .go .join::after { animation: bolt .26s var(--ease-out) 1.26s backwards; }
+@keyframes seam { 0% { opacity: 1; transform: scaleY(0); } 40% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes bolt { from { transform: scaleX(0); } }
 .about .bio p { font-size: 18px; color: var(--fg2); line-height: 1.8; }
 .about .bio p:last-child { margin: 0; }
 .about .bio b { color: #fff; }
