@@ -27,7 +27,7 @@ CD.profile = {
   about: [
     "I've completed <b>25+ penetration tests</b> on web applications, APIs and SaaS products, and reported <b>7+ vulnerabilities</b> to development teams, each with reproduction steps, a risk rating and a fix, then retested to confirm the fix worked.",
     "I pay particular attention to <b>broken access control</b>. That focus led me to build <b>NoiseDiff</b>, an open-source tool for testing it in APIs, and to write up the access control labs I've solved.",
-    "Outside client work I practise daily on TryHackMe (top 1%, a 500-day streak) and PortSwigger Academy, and I serve on EC-Council's CCT Beta Testing Committee."
+    "Outside client work I practise daily on TryHackMe (top 1%, a 528-day streak) and PortSwigger Academy, and I serve on EC-Council's CCT Beta Testing Committee."
   ],
   facts: [
     ["Based in", "Dhaka, Bangladesh"],
