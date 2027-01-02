@@ -73,6 +73,12 @@
     return '<div class="card thm">' + t.stats.map(function (s) { return "<div><b>" + esc(s.n) + "</b><span>" + esc(s.l) + "</span></div>"; }).join("") +
       '<div class="paths"><span>TryHackMe paths completed &middot; as of ' + esc(t.asOf) + "</span>" + t.paths.map(function (p) { return pill(p, "good"); }).join("") + "</div></div>";
   }
+  function ctfStrip() {
+    var c = CD.ctfs || []; if (!c.length) return "";
+    return '<div class="card ctf">' + c.map(function (x) {
+      return "<div><b>" + esc(x.n) + " <small>" + esc(x.of) + "</small></b><h3>" + esc(x.name) + "</h3><span>" + esc(x.note) + "</span></div>";
+    }).join("") + "</div>";
+  }
   function writeupRow(w) {
     var tone = w.platform === "PortSwigger" ? "accent" : "amber";
     return '<a class="wr" data-platform="' + esc(w.platform) + '" href="' + esc(safeUrl(w.url)) + '"' + ext(w.url) + '><span class="d">' + esc(fmtDate(w.date)) + "</span><span>" + pill(w.platform, tone) +
@@ -211,7 +217,7 @@
     /* 06 labs */
     var rest = labs.length - feat.length;
     h += '<section class="sec" id="labs"><div class="w">' + sh("Labs I've solved, and how", "Each lab shows the target, the bug, and the exact steps I took to find and confirm it. Open a lab for the full procedure.") +
-      thmStrip() + '<div class="grid c3" data-enter>' + feat.map(labCard).join("") + "</div>" +
+      thmStrip() + ctfStrip() + '<div class="grid c3" data-enter>' + feat.map(labCard).join("") + "</div>" +
       (rest > 0 ? '<p class="more">+ ' + rest + ' more labs, including PortSwigger access control labs &middot; <a href="/labs/all">See all labs ' + ARROW + "</a></p>" : "") + "</div></section>";
 
     /* 07 skills */
