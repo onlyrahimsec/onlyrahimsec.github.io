@@ -126,7 +126,7 @@ a.card { display: block; color: inherit; text-shadow: none; }
 .hero h1 .rw:nth-child(2)::after { animation-delay: .27s; } .hero h1 .rw:nth-child(3)::after { animation-delay: .38s; }
 .hero.still .hero-copy > *, .hero.still h1 .rw::after { animation: none; }
 .hero h1 { font-size: clamp(2.4rem, min(6.6vw, 12.5svh), 6rem); font-weight: 800; line-height: 1.02; margin: 22px 0 24px; color: #fff; }
-.role { font-family: var(--fh); font-weight: 600; font-size: clamp(1.4rem, 2.2vw, 1.9rem); border-left: 3px solid var(--neon); padding-left: 18px; color: var(--neon); min-height: 2.4rem; display: flex; align-items: center; }
+.role { font-family: var(--fh); font-weight: 600; font-size: min(clamp(1.4rem, 2.2vw, 1.9rem), calc((100vw - 66px) / 13.1)); border-left: 3px solid var(--neon); padding-left: 18px; color: var(--neon); min-height: 2.4rem; display: flex; align-items: center; }
 #role { white-space: pre; } #role::before { content: "\200b"; }   /* an empty line keeps its height, so nothing below moves */
 .role i { flex: none; width: 3px; height: 1.12em; margin-left: 5px; background: var(--neon); animation: blink 1.06s steps(1) infinite; }
 .role.busy i { animation: none; }
