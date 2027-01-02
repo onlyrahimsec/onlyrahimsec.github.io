@@ -54,7 +54,7 @@ Old links still work: `Rahimsec_Career_Dashboard/` sends the old dashboard addre
 
 ## Motion
 
-`assets/story.js` draws the 3D blocks (WebGL2, no library, about 10 KB compressed) and everything that follows the scroll. `assets/app.js` starts and stops it. With "reduce motion" turned on in the system, or without WebGL, the page shows the same content without the movement.
+`assets/story.js` draws the 3D blocks (WebGL2, no library, about 10 KB compressed) and everything that follows the scroll. `assets/app.js` starts and stops it, types the role line, raises the section titles and locks the two Who I am cards together. With "reduce motion" turned on in the system, or without WebGL, the page shows the same content without the movement.
 
 ## Run locally
 
