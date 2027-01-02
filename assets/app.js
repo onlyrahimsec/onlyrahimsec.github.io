@@ -230,7 +230,7 @@
     h += '<section class="sec" id="certifications">' + flow(sh("Industry certifications", "From EC-Council and AWS. Each one opens the issuer's own verification page.")) + "</section>";
 
     /* 09 guided learning */
-    h += '<section class="sec" id="learning">' + rails(sh("Guided learning and pathways", "Courses, learning paths and a CTF: the practice behind the work.")) + "</section>";
+    h += '<section class="sec" id="learning">' + rails(sh("Guided learning and pathways", "Courses, learning paths and CTFs: the practice behind the work.")) + "</section>";
 
     /* 09 journey */
     h += '<section class="sec" id="journey"><div class="w">' + sh("Building in public", "A 90-day challenge with " + esc(P.challenge || "") + ". One honest entry a day, mistakes included.") +
